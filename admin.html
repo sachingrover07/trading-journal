@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Access codes | Trading Journal</title>
+<style>
+  :root { --navy:#0b2545; --green:#16a34a; --line:#e2e8f0; --muted:#64748b; --soft:#f5f7fb; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; background:var(--soft); color:#0f172a; line-height:1.5; }
+  main { max-width:620px; margin:0 auto; padding:18px 14px 40px; }
+  h1 { font-size:21px; color:var(--navy); margin:4px 0 4px; } h2 { font-size:16px; color:var(--navy); margin:0 0 10px; }
+  .sub { color:var(--muted); font-size:14px; margin:0 0 16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px; box-shadow:0 1px 2px rgba(15,23,42,.04), 0 8px 24px rgba(15,23,42,.06); }
+  label { display:block; font-size:13px; font-weight:600; color:#334155; margin:10px 0 5px; }
+  input, select { width:100%; font:inherit; font-size:16px; padding:10px 12px; border:1px solid #cbd5e1; border-radius:10px; background:#fff; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .btn { font:inherit; font-size:15px; font-weight:700; border:0; border-radius:10px; padding:11px 16px; cursor:pointer; background:var(--navy); color:#fff; text-decoration:none; display:inline-block; text-align:center; }
+  .btn.g { background:var(--green); } .btn.alt { background:#fff; color:var(--navy); border:1px solid var(--line); }
+  .btn.full { width:100%; margin-top:14px; }
+  .code { font-size:28px; font-weight:800; letter-spacing:2px; color:var(--navy); text-align:center; background:#dcfce7; border-radius:12px; padding:14px; margin:6px 0; }
+  .box { font-family:ui-monospace,Consolas,monospace; font-size:12.5px; background:#0b1b33; color:#e2e8f0; border-radius:10px; padding:10px 12px; word-break:break-all; white-space:pre-wrap; }
+  .msg { font-size:14px; background:var(--soft); border:1px solid var(--line); border-radius:10px; padding:10px 12px; white-space:pre-wrap; }
+  .acts { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 14px; }
+  ol { padding-left:20px; margin:6px 0; font-size:14px; } li { margin:4px 0; }
+  .warn { font-size:13px; color:#92400e; background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:9px 12px; }
+  #out[hidden] { display:none; }
+  .ok { color:var(--green); font-weight:700; } .bad { color:#b91c1c; font-weight:700; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Trading Journal: access codes</h1>
+  <p class="sub">For the owner only. Make a code after a customer pays, then add it to the list on GitHub.</p>
+
+  <div class="card">
+    <h2>1. Make a new code</h2>
+    <div class="row">
+      <div><label for="plan">Plan</label>
+        <select id="plan">
+          <option value="1">1 month (₹49)</option>
+          <option value="3">3 months</option>
+          <option value="6">6 months</option>
+          <option value="12">12 months</option>
+          <option value="0">Lifetime</option>
+        </select></div>
+      <div><label for="start">Starts on</label><input id="start" type="date"></div>
+    </div>
+    <label for="note">Short note (optional, for example C-001). This list is public: do not write the customer's name or phone.</label>
+    <input id="note" maxlength="20" placeholder="C-001">
+    <button class="btn g full" id="make" type="button">Make code</button>
+  </div>
+
+  <div class="card" id="out" hidden>
+    <h2>2. The code</h2>
+    <div class="code" id="code"></div>
+    <div style="text-align:center;font-size:14px;color:var(--muted)">Valid till <b id="till"></b></div>
+
+    <label>Add this line to codes.txt on GitHub</label>
+    <div class="box" id="line"></div>
+    <div class="acts">
+      <button class="btn alt" type="button" data-copy="line">Copy line</button>
+      <a class="btn" href="https://github.com/sachingrover07/trading-journal/edit/main/codes.txt" target="_blank" rel="noopener">Open codes.txt on GitHub →</a>
+    </div>
+    <ol>
+      <li>Tap <b>Copy line</b>, then <b>Open codes.txt on GitHub</b> (sign in if asked).</li>
+      <li>Paste the line at the very end of the file, on a new line.</li>
+      <li>Tap <b>Commit changes</b>. The code starts working in about 2–10 minutes.</li>
+    </ol>
+
+    <label>Message for the customer</label>
+    <div class="msg" id="msg"></div>
+    <div class="acts"><button class="btn alt" type="button" data-copy="msg">Copy message</button></div>
+    <div class="warn">Save the code somewhere (it is not stored anywhere else). The list only keeps a scrambled version of it.</div>
+  </div>
+
+  <div class="card">
+    <h2>Turn a code off or renew it</h2>
+    <ol>
+      <li><b>Turn off:</b> open codes.txt on GitHub and delete that code's line.</li>
+      <li><b>Renew:</b> change the date on that line (for example 2027-02-16 → 2027-03-16). The customer keeps the same code.</li>
+    </ol>
+    <label for="find">Find a code's line: type the code</label>
+    <input id="find" placeholder="SMG-XXXX-XXXX" autocomplete="off">
+    <div class="box" id="found" style="margin-top:8px">Type a code to see its scrambled form, then search for it in codes.txt.</div>
+  </div>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const ABC = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const pad = n => String(n).padStart(2, "0");
+  const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const norm = c => c.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const nice = s => new Date(s + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  async function sha256(t) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+  const part = () => { const r = crypto.getRandomValues(new Uint32Array(4)); return [...r].map(x => ABC[x % ABC.length]).join(""); };
+  $("start").value = ymd(new Date());
+
+  $("make").onclick = async () => {
+    const months = +$("plan").value, start = new Date($("start").value + "T00:00:00");
+    let exp;
+    if (!months) exp = "2099-12-31";
+    else { const e = new Date(start); e.setMonth(e.getMonth() + months); e.setDate(e.getDate() - 1); exp = ymd(e); }
+    const code = `SMG-${part()}-${part()}`, h = await sha256(norm(code));
+    const note = $("note").value.replace(/[#\n]/g, "").trim();
+    $("code").textContent = code;
+    $("till").textContent = months ? nice(exp) : "lifetime";
+    $("line").textContent = `${h} ${exp}${note ? "  # " + note : ""}`;
+    $("msg").textContent =
+`Thank you for subscribing to the Trading Journal.
+
+Your access code: ${code}
+Valid till: ${months ? nice(exp) : "lifetime"}
+
+How to unlock:
+1. Open https://journal.stockmarketguruji.co.in
+2. Tap "Trading Journal"
+3. Enter the code and tap Unlock
+
+Your trades stay saved on your own phone. Please do not share this code.
+Stock Market Guru Ji`;
+    $("out").hidden = false;
+    $("out").scrollIntoView({ behavior: "smooth" });
+  };
+
+  document.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
+    try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); const t = b.textContent; b.textContent = "Copied ✓"; setTimeout(() => b.textContent = t, 1500); }
+    catch { alert("Could not copy. Select the text and copy it by hand."); }
+  });
+
+  $("find").oninput = async () => {
+    const c = norm($("find").value);
+    if (c.length < 8) { $("found").textContent = "Type a code to see its scrambled form, then search for it in codes.txt."; return; }
+    const h = await sha256(c);
+    $("found").textContent = h + "\n\nChecking the live list…";
+    try {
+      const txt = await (await fetch("codes.txt?t=" + Date.now(), { cache: "no-store" })).text();
+      const line = txt.split("\n").find(l => l.trim().startsWith(h));
+      $("found").innerHTML = "";
+      $("found").append(h + "\n\n");
+      const s = document.createElement("span");
+      s.className = line ? "ok" : "bad";
+      s.textContent = line ? "Found in the live list: valid till " + line.trim().split(/\s+/)[1] : "Not in the live list (new codes take up to 10 minutes to show).";
+      $("found").append(s);
+    } catch { $("found").textContent = h; }
+  };
+})();
+</script>
+</body>

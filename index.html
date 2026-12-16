@@ -101,6 +101,14 @@
   .split i { display:block; height:100%; } .split .iv { background:#1d4ed8; } .split .gn { background:#16a34a; }
   .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; color:var(--muted); } .legend b { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
   .bigv { font-size:26px; font-weight:800; color:var(--navy); letter-spacing:-.5px; }
+  .lockc { text-align:center; padding:26px 20px; }
+  .lockc .lk { width:56px; height:56px; border-radius:16px; margin:0 auto 12px; display:grid; place-items:center; background:linear-gradient(135deg,#0b2545,#1e40af); color:#4ade80; }
+  .lockc .lk svg { width:28px; height:28px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .lockc h2 { margin:0 0 6px; font-size:20px; color:var(--navy); } .lockc .pr { font-size:30px; font-weight:800; color:var(--navy); margin:8px 0 2px; } .lockc .pr small { font-size:14px; color:var(--muted); font-weight:600; }
+  .lockc ul { text-align:left; max-width:360px; margin:14px auto; padding:0; list-style:none; font-size:14.5px; color:var(--ink); } .lockc li { padding:5px 0 5px 26px; position:relative; } .lockc li::before { content:"✓"; position:absolute; left:4px; color:var(--green); font-weight:800; }
+  .codein { display:flex; gap:8px; max-width:380px; margin:16px auto 6px; } .codein input { flex:1; text-transform:uppercase; letter-spacing:1px; font-weight:700; text-align:center; }
+  .prem { display:inline-block; font-size:11px; font-weight:800; letter-spacing:.6px; background:#fde68a; color:#92400e; border-radius:6px; padding:2px 7px; margin-left:6px; vertical-align:2px; }
+  .accbar { font-size:12.5px; color:var(--muted); text-align:center; margin:-4px 0 10px; }
   .backbar { display:flex; align-items:center; gap:10px; margin:0 0 12px; }
   .backbar button { font:inherit; font-size:14px; font-weight:600; color:var(--navy); background:#fff; border:1px solid var(--line); border-radius:10px; padding:8px 12px; cursor:pointer; box-shadow:var(--shadow); }
   .backbar b { font-size:16px; color:var(--navy); }
@@ -125,7 +133,7 @@
   <section id="p-home" hidden>
     <div class="hello"><h1>What would you like to open?</h1><p>Tap a tool. Use ← All tools to come back.</p></div>
     <div class="tiles">
-      <button class="tile big" data-go="add"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M9 12h6M9 16h6M9 8h3"/></svg></span><span class="tx"><b>Trading Journal</b><span id="homeJ">Log trades and see your reports</span></span><em>→</em></button>
+      <button class="tile big" data-go="add"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M9 12h6M9 16h6M9 8h3"/></svg></span><span class="tx"><b>Trading Journal <span class="prem" id="premTag">PREMIUM</span></b><span id="homeJ">Log trades and see your reports</span></span><em>→</em></button>
     </div>
     <div class="grp">Calculators</div>
     <div class="tiles">
@@ -146,6 +154,27 @@
   </div>
 
   <!-- ===== Add trade ===== -->
+  <!-- ===== Premium lock for the journal ===== -->
+  <section id="p-lock" hidden>
+    <div class="card lockc">
+      <div class="lk"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg></div>
+      <h2 id="lockTitle">Trading Journal is a Premium tool</h2>
+      <div class="rules" id="lockSub">Unlock it with your access code.</div>
+      <div class="pr">₹49 <small>/ month</small></div>
+      <ul>
+        <li>Log every trade with setup, mindset and notes</li>
+        <li>P&amp;L, win rate, profit factor and equity curve</li>
+        <li>Monthly calendar and mistakes report</li>
+        <li>Works offline; your trades stay on your own phone</li>
+      </ul>
+      <div class="codein"><input id="codeIn" placeholder="SMG-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Access code"><button class="btn small" id="codeBtn" type="button">Unlock</button></div>
+      <div class="hint" id="codeHint"></div>
+      <p style="margin:16px 0 0"><a class="btn alt small" href="https://stockmarketguruji.co.in/journal.html">How to get an access code →</a></p>
+      <p class="rules" id="lockBackup" hidden style="margin-top:14px">Your earlier trades are still saved on this phone. <a href="#" id="lockExport">Download them as a backup (CSV)</a>.</p>
+    </div>
+  </section>
+
+  <div class="accbar" id="accBar" hidden></div>
   <section id="p-add">
     <div class="card">
       <h2 id="formTitle">New trade</h2>
@@ -366,6 +395,55 @@
   $("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showTab(b.dataset.v); });
   const JOURNAL = ["add", "list", "stats"], CALCS = { pos: "Position size", rr: "Risk : reward", opt: "Option P&L", sip: "SIP calculator", lump: "Lump sum calculator", step: "Step-up SIP calculator" };
   const VIEWS = ["home", ...JOURNAL, ...Object.keys(CALCS)];
+  // ---------- Premium access (access code) ----------
+  // Valid codes are listed in codes.txt as SHA-256 hashes with an expiry date, so the codes
+  // themselves are never public. Removing a line from codes.txt switches that code off.
+  const KEY_ACC = "tj_access";
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const getAcc = () => { try { return JSON.parse(localStorage.getItem(KEY_ACC) || "null"); } catch { return null; } };
+  const hasAccess = () => { const a = getAcc(); return !!(a && a.exp >= today()); };
+  const niceDate = d => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  const accessText = () => { const a = getAcc(); return !a ? "" : a.exp >= "2090" ? "Premium: lifetime access" : `Premium active till ${niceDate(a.exp)}`; };
+  const normCode = c => c.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  async function sha256(t) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+  async function codeList() {
+    const res = await fetch("codes.txt?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw new Error("list");
+    return (await res.text()).split("\n").map(l => l.split("#")[0].trim().split(/\s+/)).filter(x => /^[0-9a-f]{64}$/.test(x[0]) && /^\d{4}-\d\d-\d\d$/.test(x[1] || "")).map(x => ({ h: x[0], exp: x[1] }));
+  }
+  function lockScreen() {
+    const a = getAcc();
+    $("lockTitle").textContent = a ? "Your Premium access has ended" : "Trading Journal is a Premium tool";
+    $("lockSub").textContent = a ? `It ended on ${niceDate(a.exp)}. Enter a new code to continue.` : "Enter your access code to unlock it.";
+    $("lockBackup").hidden = !load().length;
+  }
+  async function tryCode() {
+    const c = normCode($("codeIn").value);
+    if (c.length < 8) return hint("codeHint", "Please enter the full code, for example SMG-AB12-CD34.");
+    hint("codeHint", "Checking…");
+    try {
+      const h = await sha256(c), m = (await codeList()).find(x => x.h === h);
+      if (!m) return hint("codeHint", "This code is not valid. Check it, or contact us for a new one.");
+      if (m.exp < today()) return hint("codeHint", `This code ended on ${niceDate(m.exp)}. Contact us to renew.`);
+      localStorage.setItem(KEY_ACC, JSON.stringify({ h, exp: m.exp }));
+      $("codeIn").value = ""; hint("codeHint", "");
+      toast("Unlocked. Welcome to Premium!");
+      render(JOURNAL.includes(location.hash.slice(1)) ? location.hash.slice(1) : "add");
+    } catch { hint("codeHint", "Could not check the code. Please connect to the internet and try again."); }
+  }
+  // Re-check a saved code when online, so renewals and switched-off codes take effect.
+  async function recheckAccess() {
+    const a = getAcc(); if (!a) return;
+    try {
+      const m = (await codeList()).find(x => x.h === a.h);
+      if (!m) localStorage.removeItem(KEY_ACC); else if (m.exp !== a.exp) localStorage.setItem(KEY_ACC, JSON.stringify({ h: a.h, exp: m.exp }));
+      render(location.hash.slice(1) || "home");
+    } catch { /* offline: keep the saved expiry */ }
+  }
+  $("codeBtn").onclick = tryCode;
+  $("codeIn").addEventListener("keydown", e => { if (e.key === "Enter") tryCode(); });
+  $("lockExport").onclick = e => { e.preventDefault(); $("exportCsv").click(); };
+
   // Show one view: the home screen, a journal tab, or a single calculator.
   function render(v) {
     if (v === "calc") v = "home";
@@ -373,14 +451,20 @@
     const isJ = JOURNAL.includes(v), isC = v in CALCS;
     $("p-home").hidden = v !== "home";
     $("backBar").hidden = v === "home";
-    $("tabs").hidden = !isJ;
-    $("settings").hidden = !isJ;
-    JOURNAL.forEach(k => $("p-" + k).hidden = k !== v);
+    const locked = isJ && !hasAccess();
+    $("p-lock").hidden = !locked;
+    if (locked) lockScreen();
+    $("tabs").hidden = !isJ || locked;
+    $("settings").hidden = !isJ || locked;
+    $("accBar").hidden = !isJ || locked;
+    if (isJ && !locked) $("accBar").textContent = accessText();
+    JOURNAL.forEach(k => $("p-" + k).hidden = locked || k !== v);
     $("p-calc").hidden = !isC;
     Object.keys(CALCS).forEach(k => $("c-" + k).hidden = k !== v);
     $("viewTitle").textContent = isJ ? "Trading Journal" : isC ? CALCS[v] : "";
     if (isJ) seg("tabs", v);
-    if (v === "list") renderList(); if (v === "stats") renderStats(); if (v === "add") renderToday();
+    if (!locked) { if (v === "list") renderList(); if (v === "stats") renderStats(); if (v === "add") renderToday(); }
+    if (v === "home") $("premTag").textContent = hasAccess() ? "PREMIUM ✓" : "PREMIUM";
     if (v === "home") { const n = load().length; $("homeJ").textContent = n ? `${n} trade${n === 1 ? "" : "s"} logged · add, review and see reports` : "Log trades and see your reports"; }
     window.scrollTo(0, 0);
   }
@@ -711,6 +795,7 @@
   [["cIdx", "cLot"], ["rIdx", "rLot"], ["oIdx", "oLotSize"]].forEach(([sel, inp]) => { $(sel).value = LOTS[st[sel]] ? st[sel] : "NIFTY"; $(inp).value = lotOf($(sel).value); });
   calc();
   render(location.hash.slice(1) || "home");
+  recheckAccess();
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   let inst = null;
