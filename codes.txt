@@ -3,4 +3,5 @@
 # Make new lines with admin.html. Delete a line to switch a code off; change the date to renew it.
 # This file is public: never write a customer's name, phone or email here.
 d7cad6eb270863d4e289cb3b42080f816a3ac34c5509d3eab3bd737e3805320e 2099-12-31  # owner
-4f09fbd7c32e2a8b8106085554aa9f41c85878c6caf972990506cf46a7cdf46a 2027-01-15
+d7cad6eb2708...805320e 2099-12-31  # owner
+635d15c8e63e...e8a16532 2027-01-15  # C-001
