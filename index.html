@@ -543,7 +543,9 @@
   resetForm(); renderSetups(); renderToday();
   const st = getSet(); if (st.cap) $("cCap").value = st.cap;
   $("oIdx").value = "NIFTY"; $("oLotSize").value = lotOf("NIFTY"); calc();
-  const lastTab = localStorage.getItem("tj_tab"); if (["add", "list", "stats", "calc"].includes(lastTab)) showTab(lastTab);
+  const TABS = ["add", "list", "stats", "calc"], hashTab = location.hash.slice(1), lastTab = localStorage.getItem("tj_tab");
+  if (TABS.includes(hashTab)) showTab(hashTab); else if (TABS.includes(lastTab)) showTab(lastTab);
+  window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (TABS.includes(h)) showTab(h); });
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   let inst = null;
