@@ -1,12 +1,12 @@
 {
-  "name": "Trading Journal & Calculator",
+  "name": "Trading Journal & Calculators | Stock Market Guru Ji",
   "short_name": "Trade Journal",
-  "description": "Apne trades likho, P&L aur galtiyan dekho. Data sirf aapke phone mein.",
+  "description": "Log your trades, track P&L and win rate, and size every position. Your data stays on your device.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0f1720",
-  "theme_color": "#0f1720",
+  "background_color": "#f5f7fb",
+  "theme_color": "#0b2545",
   "icons": [
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }

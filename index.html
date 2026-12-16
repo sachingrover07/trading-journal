@@ -1,235 +1,253 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f1720">
-<meta name="description" content="Trading Journal aur Calculator: apne trades likho, P&L, win rate aur galtiyan dekho. Data sirf aapke phone mein.">
+<meta name="theme-color" content="#0b2545">
+<meta name="description" content="Free trading journal and calculators: log your trades, track P&L and win rate, and size every position. Your data stays on your device.">
+<link rel="canonical" href="https://journal.stockmarketguruji.co.in/">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Trade Journal">
-<title>Trading Journal & Calculator | Stock Market Guru Ji</title>
+<title>Trading Journal & Calculators | Stock Market Guru Ji</title>
 <style>
-  :root { --bg:#0f1720; --card:#17212b; --line:#26323f; --text:#e8eef4; --muted:#8b9bab;
-          --accent:#2ea6ff; --green:#2fbf71; --red:#e5534b; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
-  main { max-width:640px; margin:0 auto; padding:max(16px,env(safe-area-inset-top)) 14px max(40px,env(safe-area-inset-bottom)); }
-  h1 { font-size:20px; margin:4px 0 2px; }
-  h2 { font-size:15px; margin:0 0 10px; }
-  .sub { color:var(--muted); font-size:13px; margin-bottom:14px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:14px; }
-  label { display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; }
-  input, select, textarea { width:100%; padding:11px 12px; font-size:16px; color:var(--text); background:var(--bg);
-    border:1px solid var(--line); border-radius:10px; outline:none; font-family:inherit; }
-  input:focus, select:focus, textarea:focus { border-color:var(--accent); }
+  :root { --navy:#0b2545; --ink:#0f172a; --body:#475569; --muted:#64748b; --bg:#f5f7fb; --card:#fff; --line:#e2e8f0;
+          --blue:#1d4ed8; --green:#16a34a; --green-soft:#dcfce7; --red:#dc2626; --red-soft:#fee2e2; --shadow:0 1px 2px rgba(15,23,42,.04),0 6px 18px rgba(15,23,42,.05); }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; background:var(--bg); color:var(--ink); -webkit-font-smoothing:antialiased; }
+  header.top { background:#fff; border-bottom:1px solid var(--line); }
+  header.top .in { max-width:720px; margin:0 auto; padding:max(12px,env(safe-area-inset-top)) 16px 12px; display:flex; align-items:center; gap:10px; }
+  .brand { display:flex; align-items:center; gap:10px; text-decoration:none; }
+  .brand .lm { width:34px; height:34px; border-radius:9px; background:var(--navy); display:grid; place-items:center; flex:none; }
+  .brand .lm svg { width:22px; height:22px; }
+  .brand .wm { font-weight:800; font-size:14.5px; letter-spacing:.8px; color:var(--navy); line-height:1.1; }
+  .brand .wm b { color:var(--green); } .brand small { display:block; font-weight:600; letter-spacing:.2px; color:var(--muted); font-size:11.5px; margin-top:3px; }
+  header.top .site { margin-left:auto; font-size:13px; color:var(--body); text-decoration:none; font-weight:500; }
+  main { max-width:720px; margin:0 auto; padding:16px 16px max(40px,env(safe-area-inset-bottom)); }
+  h2 { font-size:16px; margin:0 0 12px; color:var(--navy); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px; box-shadow:var(--shadow); }
+  label { display:block; font-size:12.5px; font-weight:600; color:var(--body); margin:12px 0 5px; }
+  input, select, textarea { width:100%; padding:11px 12px; font-size:16px; color:var(--ink); background:#fff; border:1px solid #cbd5e1; border-radius:10px; outline:none; font-family:inherit; }
+  input:focus, select:focus, textarea:focus { border-color:var(--blue); box-shadow:0 0 0 3px rgba(29,78,216,.12); }
   .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
-  .tabs { display:flex; gap:6px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:5px; margin-bottom:14px;
-          position:sticky; top:6px; z-index:5; }
-  .tabs button { flex:1; padding:10px 4px; font-size:14px; font-weight:600; border:0; border-radius:10px; cursor:pointer; background:none; color:var(--muted); }
-  .tabs button.on { background:var(--accent); color:#fff; }
+  .tabs { display:flex; gap:4px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:4px; margin-bottom:14px; position:sticky; top:6px; z-index:5; box-shadow:var(--shadow); }
+  .tabs button { flex:1; padding:10px 4px; font-size:14px; font-weight:600; border:0; border-radius:9px; cursor:pointer; background:none; color:var(--body); transition:background .15s,color .15s; }
+  .tabs button.on { background:var(--navy); color:#fff; }
   .seg { display:flex; gap:6px; flex-wrap:wrap; }
-  .seg button { flex:1; padding:10px 6px; font-size:14px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--text); cursor:pointer; }
-  .seg button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .seg button { flex:1; padding:10px 6px; font-size:14px; font-weight:600; border-radius:10px; border:1px solid #cbd5e1; background:#fff; color:var(--ink); cursor:pointer; }
+  .seg button.on { background:var(--navy); border-color:var(--navy); color:#fff; }
   .seg button.on.sell { background:var(--red); border-color:var(--red); }
-  .btn { padding:12px 16px; font-size:15px; font-weight:600; border-radius:10px; border:0; background:var(--accent); color:#fff; cursor:pointer; }
-  .btn.alt { background:var(--bg); border:1px solid var(--line); color:var(--text); }
+  .btn { padding:12px 18px; font-size:15px; font-weight:600; border-radius:10px; border:1px solid transparent; background:var(--green); color:#fff; cursor:pointer; transition:transform .15s, background .15s; }
+  .btn:hover { background:#15803d; } .btn:active { transform:scale(.98); }
+  .btn.alt { background:#fff; border-color:#cbd5e1; color:var(--navy); }
   .btn.small { padding:8px 12px; font-size:13px; }
-  .btn.danger { background:none; border:1px solid var(--red); color:var(--red); }
-  .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
-  .hint { font-size:13px; margin-top:8px; min-height:1em; white-space:pre-line; color:var(--muted); }
+  .btn.danger { background:#fff; border-color:var(--red); color:var(--red); }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+  .hint { font-size:13.5px; margin-top:10px; min-height:1em; white-space:pre-line; color:var(--muted); }
   .hint.err { color:var(--red); } .hint.ok { color:var(--green); }
   .pos { color:var(--green); } .neg { color:var(--red); }
   .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
   .stat { background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:10px; }
   .stat b { display:block; font-size:18px; margin-top:2px; }
-  .stat span { font-size:11px; color:var(--muted); }
-  .trade { border-top:1px solid var(--line); padding:10px 0; display:grid; grid-template-columns:1fr auto; gap:4px; }
+  .stat span { font-size:11.5px; color:var(--muted); font-weight:500; }
+  .trade { border-top:1px solid var(--line); padding:12px 0; display:grid; grid-template-columns:1fr auto; gap:4px; }
   .trade:first-child { border-top:0; }
-  .trade .t1 { font-weight:600; }
-  .trade .t2 { font-size:12px; color:var(--muted); }
+  .trade .t1 { font-weight:700; color:var(--navy); }
+  .trade .t2 { font-size:12.5px; color:var(--muted); }
   .trade .pl { text-align:right; font-weight:700; }
   .trade .acts { grid-column:1 / -1; display:flex; gap:6px; }
-  .trade .acts button { padding:5px 10px; font-size:12px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--text); cursor:pointer; }
-  .tag { display:inline-block; font-size:11px; padding:2px 7px; border-radius:20px; background:var(--bg); border:1px solid var(--line); margin-left:4px; }
-  table { width:100%; border-collapse:collapse; font-size:13px; }
-  th, td { padding:7px 4px; border-top:1px solid var(--line); text-align:right; }
+  .trade .acts button { padding:5px 10px; font-size:12px; border-radius:8px; border:1px solid var(--line); background:#fff; color:var(--body); cursor:pointer; }
+  .tag { display:inline-block; font-size:11px; font-weight:600; padding:2px 8px; border-radius:20px; background:var(--bg); border:1px solid var(--line); margin-left:4px; color:var(--body); }
+  .tag.b { background:var(--green-soft); border-color:#bbf7d0; color:var(--green); } .tag.s { background:var(--red-soft); border-color:#fecaca; color:var(--red); }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th, td { padding:8px 4px; border-top:1px solid var(--line); text-align:right; }
   th:first-child, td:first-child { text-align:left; }
-  th { color:var(--muted); font-weight:500; border-top:0; }
+  th { color:var(--muted); font-weight:600; border-top:0; font-size:12px; }
   .cal { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
-  .cal div { aspect-ratio:1; border-radius:6px; font-size:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; background:var(--bg); border:1px solid var(--line); }
-  .cal .h { background:none; border:0; color:var(--muted); aspect-ratio:auto; }
+  .cal div { aspect-ratio:1; border-radius:7px; font-size:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; background:var(--bg); border:1px solid var(--line); color:var(--body); }
+  .cal .h { background:none; border:0; color:var(--muted); aspect-ratio:auto; font-weight:600; }
   .cal .e { visibility:hidden; }
-  .result { background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:12px; margin-top:12px; line-height:1.7; }
-  .result b { font-size:18px; }
-  .rules { font-size:12px; color:var(--muted); line-height:1.5; }
+  .result { background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-top:12px; line-height:1.75; color:var(--body); }
+  .result b { font-size:18px; color:var(--ink); }
+  .rules { font-size:13px; color:var(--muted); line-height:1.55; }
   svg text { fill:var(--muted); font-size:10px; }
+  details.card summary { cursor:pointer; font-weight:600; color:var(--navy); }
   [hidden] { display:none !important; }
-  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#000c; color:#fff; padding:10px 16px; border-radius:20px; font-size:14px; z-index:50; }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--navy); color:#fff; padding:10px 18px; border-radius:20px; font-size:14px; z-index:50; box-shadow:0 10px 30px rgba(0,0,0,.2); }
+  .foot { text-align:center; margin-top:10px; }
+  .foot a { color:var(--blue); }
+  @media (prefers-reduced-motion:no-preference) {
+    section:not([hidden]) > .card { animation:up .45s cubic-bezier(.2,.7,.2,1) both; }
+    section > .card:nth-child(2) { animation-delay:.06s; } section > .card:nth-child(3) { animation-delay:.12s; } section > .card:nth-child(4) { animation-delay:.18s; }
+    @keyframes up { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
+  }
 </style>
 </head>
 <body>
+<header class="top"><div class="in">
+  <a class="brand" href="https://stockmarketguruji.co.in/"><span class="lm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.6 9v11M12 6v12M18.4 3v10" stroke="#22c55e" stroke-width="1.4" stroke-linecap="round"/><rect x="3.9" y="12" width="3.4" height="6" rx=".9" fill="#22c55e"/><rect x="10.3" y="8.5" width="3.4" height="7.5" rx=".9" fill="#22c55e"/><rect x="16.7" y="5" width="3.4" height="6.5" rx=".9" fill="#22c55e"/></svg></span>
+    <span class="wm">STOCK MARKET <b>GURU JI</b><small>Trading Journal &amp; Calculators</small></span></a>
+  <a class="site" href="https://stockmarketguruji.co.in/">Website →</a>
+</div></header>
 <main>
-  <h1>📒 Trading Journal</h1>
-  <div class="sub">Har trade likho, apni galtiyan pakdo, behtar trader bano. Data sirf aapke phone/browser mein rehta hai.</div>
-
   <div class="tabs" id="tabs">
-    <button data-v="add" class="on">➕ Trade</button>
-    <button data-v="list">📋 List</button>
-    <button data-v="stats">📊 Report</button>
-    <button data-v="calc">🧮 Calculator</button>
+    <button data-v="add" class="on">Add</button>
+    <button data-v="list">Trades</button>
+    <button data-v="stats">Reports</button>
+    <button data-v="calc">Calculators</button>
   </div>
 
-  <!-- ===== Trade add ===== -->
+  <!-- ===== Add trade ===== -->
   <section id="p-add">
     <div class="card">
-      <h2 id="formTitle">Naya trade</h2>
+      <h2 id="formTitle">New trade</h2>
       <div class="row">
         <div><label for="fDate">Date</label><input id="fDate" type="date"></div>
-        <div><label for="fSym">Stock / Option</label><input id="fSym" autocomplete="off" placeholder="NIFTY 25800 CE" autocapitalize="characters"></div>
+        <div><label for="fSym">Symbol</label><input id="fSym" autocomplete="off" placeholder="NIFTY 25800 CE" autocapitalize="characters"></div>
       </div>
       <label>Segment</label>
-      <div class="seg" id="fSeg"><button data-v="OPT" class="on">Option</button><button data-v="EQ">Equity</button><button data-v="FUT">Future</button></div>
-      <label>Buy / Sell (pehle kya kiya)</label>
-      <div class="seg" id="fSide"><button data-v="BUY" class="on">Buy</button><button data-v="SELL" class="sell">Sell</button></div>
+      <div class="seg" id="fSeg"><button data-v="OPT" class="on">Options</button><button data-v="EQ">Equity</button><button data-v="FUT">Futures</button></div>
+      <label>Direction</label>
+      <div class="seg" id="fSide"><button data-v="BUY" class="on">Buy / Long</button><button data-v="SELL" class="sell">Sell / Short</button></div>
       <div class="row3">
-        <div><label for="fQty">Qty (kul)</label><input id="fQty" inputmode="decimal" placeholder="75"></div>
+        <div><label for="fQty">Quantity</label><input id="fQty" inputmode="decimal" placeholder="75"></div>
         <div><label for="fEntry">Entry ₹</label><input id="fEntry" inputmode="decimal" placeholder="120"></div>
-        <div><label for="fExit">Exit ₹</label><input id="fExit" inputmode="decimal" placeholder="khaali = open"></div>
+        <div><label for="fExit">Exit ₹</label><input id="fExit" inputmode="decimal" placeholder="Blank = open"></div>
       </div>
       <div class="row">
-        <div><label for="fSL">Plan wala SL ₹ (optional)</label><input id="fSL" inputmode="decimal" placeholder="90"></div>
-        <div><label for="fCharges">Charges ₹ (optional)</label><input id="fCharges" inputmode="decimal" placeholder="60"></div>
+        <div><label for="fSL">Planned stop loss ₹</label><input id="fSL" inputmode="decimal" placeholder="Optional"></div>
+        <div><label for="fCharges">Charges ₹</label><input id="fCharges" inputmode="decimal" placeholder="Optional"></div>
       </div>
       <div class="row">
-        <div><label for="fSetup">Setup / Strategy</label><input id="fSetup" list="setupList" autocomplete="off" placeholder="Breakout"></div>
-        <div><label for="fMood">Mann ki halat</label>
-          <select id="fMood"><option value="">—</option><option>😌 Shaant</option><option>🎯 Plan se</option><option>😰 Darr</option><option>🤑 Lalach</option><option>😤 Revenge</option><option>🏃 FOMO</option></select></div>
+        <div><label for="fSetup">Setup / strategy</label><input id="fSetup" list="setupList" autocomplete="off" placeholder="Breakout"></div>
+        <div><label for="fMood">Mindset</label>
+          <select id="fMood"><option value="">—</option><option>😌 Calm</option><option>🎯 As planned</option><option>😰 Fear</option><option>🤑 Greed</option><option>😤 Revenge</option><option>🏃 FOMO</option></select></div>
       </div>
       <datalist id="setupList"></datalist>
-      <label for="fNote">Note (kya seekha?)</label>
-      <textarea id="fNote" rows="2" placeholder="Jaise: SL hit hone ke baad bhi hold kiya, agli baar nahi"></textarea>
+      <label for="fNote">Notes / lesson learned</label>
+      <textarea id="fNote" rows="2" placeholder="e.g. Held past my stop loss. Exit at the stop next time."></textarea>
       <div class="actions">
-        <button class="btn" id="saveTrade">💾 Save</button>
+        <button class="btn" id="saveTrade">Save trade</button>
         <button class="btn alt" id="cancelEdit" hidden>Cancel</button>
       </div>
       <div class="hint" id="formHint"></div>
     </div>
     <div class="card">
-      <h2>Aaj</h2>
+      <h2>Today</h2>
       <div class="stats" id="todayStats"></div>
     </div>
   </section>
 
-  <!-- ===== List ===== -->
+  <!-- ===== Trades ===== -->
   <section id="p-list" hidden>
     <div class="card">
       <div class="row">
-        <div><label for="lFrom">Kab se</label><input id="lFrom" type="date"></div>
-        <div><label for="lTo">Kab tak</label><input id="lTo" type="date"></div>
+        <div><label for="lFrom">From</label><input id="lFrom" type="date"></div>
+        <div><label for="lTo">To</label><input id="lTo" type="date"></div>
       </div>
-      <label for="lSearch">Dhundo (naam / setup)</label>
+      <label for="lSearch">Search symbol or setup</label>
       <input id="lSearch" autocomplete="off" placeholder="NIFTY, Breakout...">
       <div class="hint" id="listSum"></div>
     </div>
     <div class="card"><div id="tradeList"></div></div>
   </section>
 
-  <!-- ===== Stats ===== -->
+  <!-- ===== Reports ===== -->
   <section id="p-stats" hidden>
     <div class="card">
-      <label for="sRange">Samay</label>
+      <label for="sRange" style="margin-top:0">Period</label>
       <select id="sRange">
-        <option value="7">Pichhle 7 din</option><option value="30" selected>Pichhle 30 din</option>
-        <option value="90">Pichhle 3 mahine</option><option value="365">Pichhla 1 saal</option><option value="all">Shuru se</option>
+        <option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option>
+        <option value="90">Last 3 months</option><option value="365">Last 12 months</option><option value="all">All time</option>
       </select>
       <div class="stats" id="bigStats" style="margin-top:12px"></div>
     </div>
-    <div class="card"><h2>📈 Equity curve (kul P&L)</h2><div id="curve"></div></div>
+    <div class="card"><h2>Equity curve (cumulative P&amp;L)</h2><div id="curve"></div></div>
     <div class="card">
-      <h2>🗓 Mahina</h2>
-      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
-        <button class="btn alt small" id="mPrev">◀</button><b id="mTitle" style="flex:1;text-align:center"></b><button class="btn alt small" id="mNext">▶</button>
+      <h2>Monthly calendar</h2>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+        <button class="btn alt small" id="mPrev" aria-label="Previous month">◀</button><b id="mTitle" style="flex:1;text-align:center;color:var(--navy)"></b><button class="btn alt small" id="mNext" aria-label="Next month">▶</button>
       </div>
       <div class="cal" id="cal"></div>
     </div>
-    <div class="card"><h2>🧩 Setup ke hisaab se</h2><div id="bySetup"></div></div>
-    <div class="card"><h2>🧠 Mann ki halat ke hisaab se</h2><div id="byMood"></div></div>
-    <div class="card"><h2>💡 Seekh</h2><div class="rules" id="insights"></div></div>
+    <div class="card"><h2>By setup</h2><div id="bySetup"></div></div>
+    <div class="card"><h2>By mindset</h2><div id="byMood"></div></div>
+    <div class="card"><h2>Insights</h2><div class="rules" id="insights"></div></div>
   </section>
 
   <!-- ===== Calculators ===== -->
   <section id="p-calc" hidden>
     <div class="card">
-      <h2>🎯 Kitni quantity lun? (Position size)</h2>
+      <h2>Position size</h2>
       <div class="row">
         <div><label for="cCap">Capital ₹</label><input id="cCap" class="cin" inputmode="decimal" placeholder="100000"></div>
-        <div><label for="cRisk">Ek trade mein risk %</label><input id="cRisk" class="cin" inputmode="decimal" value="1"></div>
+        <div><label for="cRisk">Risk per trade %</label><input id="cRisk" class="cin" inputmode="decimal" value="1"></div>
       </div>
       <div class="row3">
         <div><label for="cEntry">Entry ₹</label><input id="cEntry" class="cin" inputmode="decimal" placeholder="120"></div>
-        <div><label for="cSL">SL ₹</label><input id="cSL" class="cin" inputmode="decimal" placeholder="90"></div>
-        <div><label for="cLot">Lot size (equity = 1)</label><input id="cLot" class="cin" inputmode="decimal" value="1"></div>
+        <div><label for="cSL">Stop loss ₹</label><input id="cSL" class="cin" inputmode="decimal" placeholder="90"></div>
+        <div><label for="cLot">Lot size</label><input id="cLot" class="cin" inputmode="decimal" value="1"></div>
       </div>
-      <div class="result" id="cOut">Capital, Entry aur SL bharo.</div>
+      <div class="result" id="cOut">Enter capital, entry and stop loss.</div>
     </div>
 
     <div class="card">
-      <h2>⚖️ Risk : Reward</h2>
+      <h2>Risk : reward</h2>
       <div class="row3">
         <div><label for="rEntry">Entry ₹</label><input id="rEntry" class="cin" inputmode="decimal" placeholder="120"></div>
-        <div><label for="rSL">SL ₹</label><input id="rSL" class="cin" inputmode="decimal" placeholder="90"></div>
+        <div><label for="rSL">Stop loss ₹</label><input id="rSL" class="cin" inputmode="decimal" placeholder="90"></div>
         <div><label for="rTgt">Target ₹</label><input id="rTgt" class="cin" inputmode="decimal" placeholder="180"></div>
       </div>
-      <div class="result" id="rOut">Entry, SL aur Target bharo.</div>
+      <div class="result" id="rOut">Enter entry, stop loss and target.</div>
     </div>
 
     <div class="card">
-      <h2>🧾 Option P&L</h2>
+      <h2>Option P&amp;L</h2>
       <div class="row">
-        <div><label for="oIdx">Index</label>
-          <select id="oIdx" class="cin"></select></div>
-        <div><label for="oLots">Kitne lot</label><input id="oLots" class="cin" inputmode="numeric" value="1"></div>
+        <div><label for="oIdx">Underlying</label><select id="oIdx" class="cin"></select></div>
+        <div><label for="oLots">Number of lots</label><input id="oLots" class="cin" inputmode="numeric" value="1"></div>
       </div>
       <div class="row3">
-        <div><label for="oBuy">Kharida ₹</label><input id="oBuy" class="cin" inputmode="decimal" placeholder="120"></div>
+        <div><label for="oBuy">Buy price ₹</label><input id="oBuy" class="cin" inputmode="decimal" placeholder="120"></div>
         <div><label for="oTgt">Target ₹</label><input id="oTgt" class="cin" inputmode="decimal" placeholder="180"></div>
-        <div><label for="oSL">SL ₹</label><input id="oSL" class="cin" inputmode="decimal" placeholder="90"></div>
+        <div><label for="oSL">Stop loss ₹</label><input id="oSL" class="cin" inputmode="decimal" placeholder="90"></div>
       </div>
-      <label for="oLotSize">Lot size (badalta rehta hai, broker app se check karein)</label>
+      <label for="oLotSize">Lot size (changes from time to time; check your broker)</label>
       <input id="oLotSize" class="cin" inputmode="numeric">
-      <div class="result" id="oOut">Premium bharo.</div>
+      <div class="result" id="oOut">Enter the premium.</div>
     </div>
 
     <div class="card">
-      <h2>📆 Compounding (sapna vs sach)</h2>
+      <h2>Compounding: expectation vs reality</h2>
       <div class="row3">
-        <div><label for="kCap">Shuru ka ₹</label><input id="kCap" class="cin" inputmode="decimal" placeholder="50000"></div>
-        <div><label for="kPct">Har mahine %</label><input id="kPct" class="cin" inputmode="decimal" placeholder="3"></div>
-        <div><label for="kMon">Kitne mahine</label><input id="kMon" class="cin" inputmode="numeric" placeholder="24"></div>
+        <div><label for="kCap">Starting capital ₹</label><input id="kCap" class="cin" inputmode="decimal" placeholder="50000"></div>
+        <div><label for="kPct">Monthly return %</label><input id="kPct" class="cin" inputmode="decimal" placeholder="3"></div>
+        <div><label for="kMon">Months</label><input id="kMon" class="cin" inputmode="numeric" placeholder="24"></div>
       </div>
-      <div class="result" id="kOut">Bharo aur dekho.</div>
+      <div class="result" id="kOut">Fill in the values to see the result.</div>
     </div>
   </section>
 
   <!-- ===== Settings ===== -->
   <details class="card" id="settings">
-    <summary>⚙️ Backup aur settings</summary>
-    <div class="rules" style="margin-top:8px">Data sirf isi phone/browser mein hai. Phone badalne se pehle Backup file bana lo.</div>
+    <summary>Backup &amp; settings</summary>
+    <div class="rules" style="margin-top:8px">Your data is stored only on this device and browser. Download a backup before switching phones.</div>
     <div class="actions">
-      <button class="btn alt small" id="exportCsv">⬇️ Backup (CSV)</button>
-      <label class="btn alt small" style="margin:0;color:var(--text);font-size:13px">⬆️ Backup wapas daalo<input type="file" id="importCsv" accept=".csv,text/csv" hidden></label>
-      <button class="btn danger small" id="wipe">🗑 Sab mitao</button>
+      <button class="btn alt small" id="exportCsv">Download backup (CSV)</button>
+      <label class="btn alt small" style="margin:0">Restore backup<input type="file" id="importCsv" accept=".csv,text/csv" hidden></label>
+      <button class="btn danger small" id="wipe">Delete all data</button>
     </div>
     <div class="hint" id="setHint"></div>
   </details>
 
-  <div class="rules" style="text-align:center;margin-top:10px">
-    ⚠️ Yeh sirf record rakhne aur hisaab lagane ka tool hai. Koi stock recommendation nahi. Charges ka hisaab aap khud daalein.<br>
-    <button class="btn alt small" id="installBtn" hidden style="margin-top:10px">📲 App install karo</button>
+  <div class="rules foot">
+    This is a record-keeping and calculation tool only. It does not recommend any trade. Enter your own charges.<br>
+    <a href="https://stockmarketguruji.co.in/">stockmarketguruji.co.in</a><br>
+    <button class="btn alt small" id="installBtn" hidden style="margin-top:10px">Install app</button>
   </div>
 </main>
 <div class="toast" id="toast" hidden></div>
@@ -247,8 +265,14 @@
   function hint(id, msg, c = "") { $(id).textContent = msg; $(id).className = "hint" + (c ? " " + c : ""); }
   let toastT; function toast(m) { $("toast").textContent = m; $("toast").hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $("toast").hidden = true, 2000); }
 
-  // ---------- Data ----------
-  function load() { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } }
+  // ---------- Data (older Hindi mood labels are mapped to the new English ones) ----------
+  const OLD_MOOD = { "😌 Shaant": "😌 Calm", "🎯 Plan se": "🎯 As planned", "😰 Darr": "😰 Fear", "🤑 Lalach": "🤑 Greed" };
+  function load() {
+    let t; try { t = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { t = []; }
+    let changed = false; t.forEach(x => { if (OLD_MOOD[x.mood]) { x.mood = OLD_MOOD[x.mood]; changed = true; } });
+    if (changed) localStorage.setItem(KEY, JSON.stringify(t));
+    return t;
+  }
   function save(t) { localStorage.setItem(KEY, JSON.stringify(t)); }
   function getSet() { try { return { cap: "", lots: {}, ...JSON.parse(localStorage.getItem(KEY_SET) || "{}") }; } catch { return { cap: "", lots: {} }; } }
   const putSet = s => localStorage.setItem(KEY_SET, JSON.stringify(s));
@@ -260,10 +284,7 @@
   const seg = (id, v) => $(id).querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
   const segVal = id => $(id).querySelector("button.on").dataset.v;
   ["fSeg", "fSide"].forEach(id => $(id).addEventListener("click", e => { const b = e.target.closest("button"); if (b) seg(id, b.dataset.v); }));
-  $("tabs").addEventListener("click", e => {
-    const b = e.target.closest("button"); if (!b) return;
-    showTab(b.dataset.v);
-  });
+  $("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showTab(b.dataset.v); });
   function showTab(v) {
     seg("tabs", v);
     ["add", "list", "stats", "calc"].forEach(k => $("p-" + k).hidden = k !== v);
@@ -274,7 +295,7 @@
   // ---------- Add / edit ----------
   let editId = null;
   function resetForm() {
-    editId = null; $("formTitle").textContent = "Naya trade"; $("cancelEdit").hidden = true; $("saveTrade").textContent = "💾 Save";
+    editId = null; $("formTitle").textContent = "New trade"; $("cancelEdit").hidden = true; $("saveTrade").textContent = "Save trade";
     ["fSym", "fQty", "fEntry", "fExit", "fSL", "fCharges", "fNote"].forEach(k => $(k).value = "");
     $("fMood").value = ""; $("fDate").value = todayStr();
   }
@@ -285,21 +306,21 @@
       qty: num("fQty"), entry: num("fEntry"), exit: num("fExit"), sl: num("fSL"), charges: num("fCharges") || 0,
       setup: $("fSetup").value.trim(), mood: $("fMood").value, note: $("fNote").value.trim() };
     const miss = [];
-    if (!t.sym) miss.push("naam"); if (!t.qty) miss.push("qty"); if (t.entry === null) miss.push("entry");
-    if (miss.length) return hint("formHint", "Bharo: " + miss.join(", "), "err");
-    if ([t.qty, t.entry, t.exit, t.sl, t.charges].some(v => v !== null && (isNaN(v) || v < 0))) return hint("formHint", "Sirf sahi number daalo.", "err");
+    if (!t.sym) miss.push("symbol"); if (!t.qty) miss.push("quantity"); if (t.entry === null) miss.push("entry");
+    if (miss.length) return hint("formHint", "Please fill in: " + miss.join(", "), "err");
+    if ([t.qty, t.entry, t.exit, t.sl, t.charges].some(v => v !== null && (isNaN(v) || v < 0))) return hint("formHint", "Please enter valid numbers only.", "err");
     const all = load(), i = all.findIndex(x => x.id === t.id);
     if (i >= 0) all[i] = t; else all.push(t);
     save(all);
     const was = !!editId; resetForm();
-    hint("formHint", isClosed(t) ? `✓ Save. Is trade ka P&L: ${rs(pnl(t))}` : "✓ Save (open trade, exit baad mein daal dena)", "ok");
+    hint("formHint", isClosed(t) ? `✓ Saved. P&L on this trade: ${rs(pnl(t))}` : "✓ Saved as an open trade. Add the exit price later.", "ok");
     renderSetups(); renderToday();
     if (was) showTab("list");
   };
   function editTrade(id) {
     const t = load().find(x => x.id === id); if (!t) return;
     showTab("add"); editId = id;
-    $("formTitle").textContent = "Trade badlo"; $("cancelEdit").hidden = false; $("saveTrade").textContent = "💾 Update";
+    $("formTitle").textContent = "Edit trade"; $("cancelEdit").hidden = false; $("saveTrade").textContent = "Update trade";
     $("fDate").value = t.date; $("fSym").value = t.sym; seg("fSeg", t.seg); seg("fSide", t.side);
     $("fQty").value = t.qty; $("fEntry").value = t.entry; $("fExit").value = t.exit ?? ""; $("fSL").value = t.sl ?? "";
     $("fCharges").value = t.charges || ""; $("fSetup").value = t.setup || ""; $("fMood").value = t.mood || ""; $("fNote").value = t.note || "";
@@ -307,8 +328,8 @@
   }
   function delTrade(id) {
     const t = load().find(x => x.id === id); if (!t) return;
-    if (!confirm(`${t.sym} (${t.date}) wala trade mitana hai?`)) return;
-    save(load().filter(x => x.id !== id)); renderList(); renderToday(); toast("Trade mita diya");
+    if (!confirm(`Delete the ${t.sym} trade from ${t.date}?`)) return;
+    save(load().filter(x => x.id !== id)); renderList(); renderToday(); toast("Trade deleted");
   }
   function renderSetups() {
     const s = [...new Set(load().map(t => t.setup).filter(Boolean))];
@@ -331,7 +352,7 @@
 
   function renderToday() {
     const s = summary(load().filter(t => t.date === todayStr()));
-    $("todayStats").innerHTML = statBox("Aaj ka P&L", rs(s.net), cls(s.net)) + statBox("Trades", s.n + (s.open ? ` (+${s.open} open)` : "")) + statBox("Win rate", s.n ? Math.round(s.wr) + "%" : "—");
+    $("todayStats").innerHTML = statBox("Today's P&L", rs(s.net), cls(s.net)) + statBox("Trades", s.n + (s.open ? ` (+${s.open} open)` : "")) + statBox("Win rate", s.n ? Math.round(s.wr) + "%" : "—");
   }
 
   // ---------- List ----------
@@ -340,16 +361,16 @@
     const ts = load().filter(t => (!from || t.date >= from) && (!to || t.date <= to) && (!q || t.sym.includes(q) || (t.setup || "").toUpperCase().includes(q)))
       .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
     const s = summary(ts);
-    $("listSum").innerHTML = ts.length ? `${ts.length} trade · Net <b class="${cls(s.net)}">${rs(s.net)}</b> · Win rate ${Math.round(s.wr)}%` : "";
-    $("tradeList").innerHTML = ts.length ? "" : '<div class="rules">Abhi koi trade nahi. ➕ Trade tab se pehla trade likho.</div>';
+    $("listSum").innerHTML = ts.length ? `${ts.length} trade${ts.length > 1 ? "s" : ""} · Net <b class="${cls(s.net)}">${rs(s.net)}</b> · Win rate ${Math.round(s.wr)}%` : "";
+    $("tradeList").innerHTML = ts.length ? "" : '<div class="rules">No trades yet. Add your first trade from the "Add" tab.</div>';
     for (const t of ts) {
       const d = document.createElement("div"); d.className = "trade";
       const p = pnl(t), r = rMult(t);
-      d.innerHTML = `<div><div class="t1">${esc(t.sym)} <span class="tag">${t.side === "BUY" ? "Buy" : "Sell"}</span>${t.setup ? `<span class="tag">${esc(t.setup)}</span>` : ""}${t.mood ? `<span class="tag">${esc(t.mood)}</span>` : ""}</div>
+      d.innerHTML = `<div><div class="t1">${esc(t.sym)} <span class="tag ${t.side === "BUY" ? "b" : "s"}">${t.side === "BUY" ? "Buy" : "Sell"}</span>${t.setup ? `<span class="tag">${esc(t.setup)}</span>` : ""}${t.mood ? `<span class="tag">${esc(t.mood)}</span>` : ""}</div>
         <div class="t2">${t.date} · Qty ${fmt(t.qty)} · ${fmt(t.entry)} → ${isClosed(t) ? fmt(t.exit) : "open"}${r !== null ? ` · ${r >= 0 ? "+" : ""}${r.toFixed(1)}R` : ""}</div>
         ${t.note ? `<div class="t2">📝 ${esc(t.note)}</div>` : ""}</div>
-        <div class="pl ${cls(p)}">${isClosed(t) ? rs(p) : "⏳"}</div>
-        <div class="acts"><button data-a="e">✏️ Badlo</button><button data-a="d">🗑</button></div>`;
+        <div class="pl ${cls(p)}">${isClosed(t) ? rs(p) : "Open"}</div>
+        <div class="acts"><button data-a="e">Edit</button><button data-a="d">Delete</button></div>`;
       d.querySelector('[data-a="e"]').onclick = () => editTrade(t.id);
       d.querySelector('[data-a="d"]').onclick = () => delTrade(t.id);
       $("tradeList").append(d);
@@ -357,7 +378,7 @@
   }
   ["lFrom", "lTo", "lSearch"].forEach(id => $(id).addEventListener("input", renderList));
 
-  // ---------- Stats ----------
+  // ---------- Reports ----------
   let calMonth = todayStr().slice(0, 7);
   function rangeTrades() {
     const v = $("sRange").value, all = load();
@@ -368,45 +389,44 @@
   function renderStats() {
     const ts = rangeTrades(), s = summary(ts);
     $("bigStats").innerHTML =
-      statBox("Net P&L", rs(s.net), cls(s.net)) + statBox("Trades", s.n) + statBox("Win rate", s.n ? Math.round(s.wr) + "%" : "—") +
-      statBox("Avg jeet", rs(s.avgW), "pos") + statBox("Avg haar", rs(-s.avgL), "neg") +
+      statBox("Net P&L", rs(s.net), cls(s.net)) + statBox("Closed trades", s.n) + statBox("Win rate", s.n ? Math.round(s.wr) + "%" : "—") +
+      statBox("Avg win", rs(s.avgW), "pos") + statBox("Avg loss", rs(-s.avgL), "neg") +
       statBox("Profit factor", s.pf === Infinity ? "∞" : s.pf.toFixed(2)) +
-      statBox("Har trade avg", rs(s.exp), cls(s.exp)) + statBox("Max girawat", rs(-s.dd), s.dd ? "neg" : "") +
+      statBox("Avg per trade", rs(s.exp), cls(s.exp)) + statBox("Max drawdown", rs(-s.dd), s.dd ? "neg" : "") +
       statBox("Avg R", s.avgR === null ? "—" : (s.avgR >= 0 ? "+" : "") + s.avgR.toFixed(2) + "R", s.avgR === null ? "" : cls(s.avgR));
-    renderCurve(ts); renderCal(); renderGroup(ts, "setup", "bySetup", "Bina setup"); renderGroup(ts, "mood", "byMood", "Nahi likha");
+    renderCurve(ts); renderCal(); renderGroup(ts, "setup", "bySetup", "No setup"); renderGroup(ts, "mood", "byMood", "Not recorded");
     renderInsights(ts, s);
   }
   $("sRange").addEventListener("change", renderStats);
 
   function renderCurve(ts) {
     const c = ts.filter(isClosed).sort((a, b) => a.date.localeCompare(b.date));
-    if (c.length < 2) { $("curve").innerHTML = '<div class="rules">Kam se kam 2 band trade chahiye.</div>'; return; }
+    if (c.length < 2) { $("curve").innerHTML = '<div class="rules">At least 2 closed trades are needed.</div>'; return; }
     const pts = [0]; c.forEach(t => pts.push(pts[pts.length - 1] + pnl(t)));
     const W = 600, H = 180, P = 8, mn = Math.min(...pts), mx = Math.max(...pts), span = mx - mn || 1;
     const x = i => P + i * (W - 2 * P) / (pts.length - 1), y = v => H - P - (v - mn) * (H - 2 * P) / span;
     const line = pts.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
     const end = pts[pts.length - 1], col = end >= 0 ? "var(--green)" : "var(--red)";
     $("curve").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Equity curve">
-      <line x1="${P}" x2="${W - P}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)" stroke-dasharray="4 4"/>
+      <line x1="${P}" x2="${W - P}" y1="${y(0)}" y2="${y(0)}" stroke="#cbd5e1" stroke-dasharray="4 4"/>
       <path d="${line}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/>
       <text x="${P}" y="12">${rs(mx)}</text><text x="${P}" y="${H - 2}">${rs(mn)}</text>
       <text x="${W - P}" y="${Math.max(12, y(end) - 6)}" text-anchor="end" style="fill:${col};font-weight:700">${rs(end)}</text></svg>`;
   }
   function renderCal() {
     const [Y, M] = calMonth.split("-").map(Number);
-    $("mTitle").textContent = new Date(Y, M - 1, 1).toLocaleDateString("hi-IN", { month: "long", year: "numeric" });
     const byDay = {}; load().filter(t => isClosed(t) && t.date.startsWith(calMonth)).forEach(t => byDay[t.date] = (byDay[t.date] || 0) + pnl(t));
     const first = (new Date(Y, M - 1, 1).getDay() + 6) % 7, days = new Date(Y, M, 0).getDate();
-    const vals = Object.values(byDay).map(Math.abs), big = Math.max(1, ...vals);
-    let h = ["So", "Ma", "Bu", "Gu", "Sh", "Sa", "Ra"].map(d => `<div class="h">${d}</div>`).join("") + '<div class="e"></div>'.repeat(first);
+    const big = Math.max(1, ...Object.values(byDay).map(Math.abs));
+    let h = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map(d => `<div class="h">${d}</div>`).join("") + '<div class="e"></div>'.repeat(first);
     for (let d = 1; d <= days; d++) {
       const k = `${calMonth}-${String(d).padStart(2, "0")}`, v = byDay[k];
-      const bg = v === undefined ? "" : `background:${v >= 0 ? "rgba(47,191,113," : "rgba(229,83,75,"}${(0.2 + 0.6 * Math.abs(v) / big).toFixed(2)})`;
+      const bg = v === undefined ? "" : `background:${v >= 0 ? "rgba(22,163,74," : "rgba(220,38,38,"}${(0.15 + 0.55 * Math.abs(v) / big).toFixed(2)});color:#0f172a`;
       h += `<div style="${bg}" title="${k}${v !== undefined ? ": " + rs(v) : ""}"><b>${d}</b>${v !== undefined ? `<span>${Math.abs(v) >= 1000 ? (v / 1000).toFixed(1) + "k" : Math.round(v)}</span>` : ""}</div>`;
     }
     const tot = Object.values(byDay).reduce((a, b) => a + b, 0);
     $("cal").innerHTML = h;
-    $("mTitle").innerHTML += ` <span class="${cls(tot)}" style="font-size:13px">${rs(tot)}</span>`;
+    $("mTitle").innerHTML = new Date(Y, M - 1, 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" }) + ` <span class="${cls(tot)}" style="font-size:13px">${rs(tot)}</span>`;
   }
   const shiftMonth = n => { const [Y, M] = calMonth.split("-").map(Number), d = new Date(Y, M - 1 + n, 1); calMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; renderCal(); };
   $("mPrev").onclick = () => shiftMonth(-1); $("mNext").onclick = () => shiftMonth(1);
@@ -415,30 +435,30 @@
     const g = {};
     ts.filter(isClosed).forEach(t => { const k = t[key] || none; (g[k] = g[k] || []).push(t); });
     const rows = Object.entries(g).map(([k, a]) => [k, summary(a)]).sort((a, b) => b[1].net - a[1].net);
-    $(box).innerHTML = rows.length ? `<table><tr><th>${key === "setup" ? "Setup" : "Halat"}</th><th>Trades</th><th>Win%</th><th>Net</th></tr>` +
+    $(box).innerHTML = rows.length ? `<table><tr><th>${key === "setup" ? "Setup" : "Mindset"}</th><th>Trades</th><th>Win %</th><th>Net</th></tr>` +
       rows.map(([k, s]) => `<tr><td>${esc(k)}</td><td>${s.n}</td><td>${Math.round(s.wr)}%</td><td class="${cls(s.net)}">${rs(s.net)}</td></tr>`).join("") + "</table>"
-      : '<div class="rules">Abhi data nahi.</div>';
+      : '<div class="rules">No data yet.</div>';
   }
   function renderInsights(ts, s) {
     const out = [], c = ts.filter(isClosed);
-    if (c.length < 5) { $("insights").textContent = "5 ya zyada band trade likhoge toh yahan aapke liye seekh dikhegi."; return; }
-    if (s.avgL > s.avgW && s.wr < 60) out.push(`❗ Aapki avg haar (${rs(s.avgL)}) avg jeet (${rs(s.avgW)}) se badi hai. SL chhota rakho ya target lamba.`);
-    if (s.wr >= 50 && s.net < 0) out.push("❗ Zyada trade jeetne ke baad bhi nuksaan: chhote profit jaldi book ho rahe hain, nuksaan lamba chal raha hai.");
-    const bad = ["😤 Revenge", "🏃 FOMO", "🤑 Lalach", "😰 Darr"].map(m => [m, summary(c.filter(t => t.mood === m))]).filter(([, x]) => x.n && x.net < 0);
-    bad.forEach(([m, x]) => out.push(`🧠 "${m}" wale ${x.n} trade mein ${rs(x.net)}. Aisi halat mein trade mat lo.`));
+    if (c.length < 5) { $("insights").textContent = "Record at least 5 closed trades to see personalised insights here."; return; }
+    if (s.avgL > s.avgW && s.wr < 60) out.push(`❗ Your average loss (${rs(s.avgL)}) is bigger than your average win (${rs(s.avgW)}). Tighten your stop or let winners run further.`);
+    if (s.wr >= 50 && s.net < 0) out.push("❗ You win most trades but still lose money: profits are being booked too early while losses run too long.");
+    ["😤 Revenge", "🏃 FOMO", "🤑 Greed", "😰 Fear"].map(m => [m, summary(c.filter(t => t.mood === m))]).filter(([, x]) => x.n && x.net < 0)
+      .forEach(([m, x]) => out.push(`🧠 Trades taken in a "${m}" mindset: ${x.n}, net ${rs(x.net)}. Avoid trading in that state.`));
     const noSL = c.filter(t => !t.sl).length;
-    if (noSL / c.length > 0.4) out.push(`🛑 ${noSL} trade bina SL ke likhe. Har trade se pehle SL tay karo.`);
-    if (s.charges > Math.abs(s.net) * 0.3 && s.charges > 0) out.push(`💸 Charges ${rs(s.charges)} hain, jo P&L ka bada hissa hai. Kam aur behtar trade lo.`);
+    if (noSL / c.length > 0.4) out.push(`🛑 ${noSL} trades were logged without a stop loss. Decide your stop before every entry.`);
+    if (s.charges > 0 && s.charges > Math.abs(s.net) * 0.3) out.push(`💸 Charges of ${rs(s.charges)} are a large share of your P&L. Take fewer, better trades.`);
     const days = {}; c.forEach(t => days[t.date] = (days[t.date] || 0) + 1);
     const over = Object.values(days).filter(n => n > 5).length;
-    if (over) out.push(`📉 ${over} din 5 se zyada trade liye. Overtrading par nazar rakho.`);
-    if (!out.length) out.push("✅ Sab theek chal raha hai. Apne niyam par tike raho.");
+    if (over) out.push(`📉 You took more than 5 trades on ${over} day${over > 1 ? "s" : ""}. Watch out for overtrading.`);
+    if (!out.length) out.push("✅ Things look disciplined. Keep following your rules.");
     $("insights").innerHTML = out.map(esc).join("<br>");
   }
 
   // ---------- Calculators ----------
-  // Lot size exchange badalta rehta hai: yeh sirf shuru ke number hain, user badal sakta hai (yaad rehta hai)
-  const LOTS = { NIFTY: 75, BANKNIFTY: 35, FINNIFTY: 65, MIDCPNIFTY: 140, SENSEX: 20, "Stock / Other": 1 };
+  // Exchange lot sizes change; these are starting values the user can edit (remembered).
+  const LOTS = { NIFTY: 75, BANKNIFTY: 35, FINNIFTY: 65, MIDCPNIFTY: 140, SENSEX: 20, "Stock / other": 1 };
   Object.keys(LOTS).forEach(k => $("oIdx").insertAdjacentHTML("beforeend", `<option>${k}</option>`));
   const lotOf = k => getSet().lots[k] ?? LOTS[k];
   $("oIdx").addEventListener("change", () => { $("oLotSize").value = lotOf($("oIdx").value); calc(); });
@@ -446,36 +466,31 @@
   $("cCap").addEventListener("change", () => { const s = getSet(); s.cap = $("cCap").value; putSet(s); });
 
   function calc() {
-    // Position size
     const cap = num("cCap"), risk = num("cRisk"), e = num("cEntry"), sl = num("cSL"), lot = num("cLot") || 1;
     if (cap && risk && e !== null && sl !== null && e !== sl) {
-      const riskRs = cap * risk / 100, per = Math.abs(e - sl), raw = riskRs / per, qty = Math.floor(raw / lot) * lot;
+      const riskRs = cap * risk / 100, per = Math.abs(e - sl), qty = Math.floor(riskRs / per / lot) * lot;
       $("cOut").innerHTML = qty > 0
-        ? `Quantity: <b>${fmt(qty)}</b>${lot > 1 ? ` (${fmt(qty / lot)} lot)` : ""}<br>SL lage toh nuksaan: <span class="neg">${rs(-qty * per)}</span> (capital ka ${fmt(qty * per / cap * 100)}%)<br>Paisa lagega: ${rs(qty * e)}`
-        : `<span class="neg">Itne risk mein 1 lot bhi nahi banta.</span> 1 lot ka risk: ${rs(lot * per)} = capital ka ${fmt(lot * per / cap * 100)}%. SL paas rakho ya trade chhod do.`;
-    } else $("cOut").textContent = "Capital, Entry aur SL bharo.";
-    // R:R
+        ? `Quantity: <b>${fmt(qty)}</b>${lot > 1 ? ` (${fmt(qty / lot)} lot${qty / lot > 1 ? "s" : ""})` : ""}<br>Loss if stop is hit: <span class="neg">${rs(-qty * per)}</span> (${fmt(qty * per / cap * 100)}% of capital)<br>Capital required: ${rs(qty * e)}`
+        : `<span class="neg">Even 1 lot exceeds this risk.</span> Risk on 1 lot: ${rs(lot * per)} = ${fmt(lot * per / cap * 100)}% of capital. Use a tighter stop or skip the trade.`;
+    } else $("cOut").textContent = "Enter capital, entry and stop loss.";
     const re = num("rEntry"), rsl = num("rSL"), rt = num("rTgt");
     if (re !== null && rsl !== null && rt !== null && re !== rsl) {
-      const r = Math.abs(rt - re) / Math.abs(re - rsl), be = 100 / (1 + r);
-      const wrong = (rt > re) !== (re > rsl);
-      $("rOut").innerHTML = wrong ? '<span class="neg">Target aur SL entry ke alag-alag taraf hone chahiye.</span>'
-        : `Risk : Reward = <b>1 : ${r.toFixed(2)}</b><br>Bina nuksaan ke liye kam se kam <b>${be.toFixed(0)}%</b> trade jeetne honge.<br>${r >= 2 ? "✅ Achha setup" : r >= 1 ? "⚠️ Theek-thaak" : "❌ Risk zyada, reward kam"}`;
-    } else $("rOut").textContent = "Entry, SL aur Target bharo.";
-    // Option P&L
+      const r = Math.abs(rt - re) / Math.abs(re - rsl), be = 100 / (1 + r), wrong = (rt > re) !== (re > rsl);
+      $("rOut").innerHTML = wrong ? '<span class="neg">Target and stop loss must be on opposite sides of the entry.</span>'
+        : `Risk : reward = <b>1 : ${r.toFixed(2)}</b><br>To break even you need to win at least <b>${be.toFixed(0)}%</b> of trades.<br>${r >= 2 ? "✅ Good setup" : r >= 1 ? "⚠️ Acceptable" : "❌ Risk is higher than the reward"}`;
+    } else $("rOut").textContent = "Enter entry, stop loss and target.";
     const ob = num("oBuy"), ot = num("oTgt"), os = num("oSL"), lots = num("oLots") || 1, ls = num("oLotSize") || 1, q = lots * ls;
     if (ob !== null) {
-      $("oOut").innerHTML = `Kul qty: ${fmt(q)} · Lagaya: <b>${rs(ob * q)}</b>` +
-        (ot !== null ? `<br>Target par: <span class="${cls(ot - ob)}">${rs((ot - ob) * q)}</span>` : "") +
-        (os !== null ? `<br>SL par: <span class="${cls(os - ob)}">${rs((os - ob) * q)}</span>` : "") +
-        `<br><span class="rules">Brokerage, STT aur tax alag.</span>`;
-    } else $("oOut").textContent = "Premium bharo.";
-    // Compounding
+      $("oOut").innerHTML = `Total quantity: ${fmt(q)} · Capital used: <b>${rs(ob * q)}</b>` +
+        (ot !== null ? `<br>At target: <span class="${cls(ot - ob)}">${rs((ot - ob) * q)}</span>` : "") +
+        (os !== null ? `<br>At stop loss: <span class="${cls(os - ob)}">${rs((os - ob) * q)}</span>` : "") +
+        `<br><span class="rules">Brokerage, STT and taxes are extra.</span>`;
+    } else $("oOut").textContent = "Enter the premium.";
     const kc = num("kCap"), kp = num("kPct"), km = num("kMon");
     if (kc && kp !== null && km) {
       const end = kc * Math.pow(1 + kp / 100, km), half = kc * Math.pow(1 + kp / 200, km);
-      $("kOut").innerHTML = `${km} mahine baad: <b>${rs(end)}</b><br>Agar aadha hi return mila: ${rs(half)}<br><span class="rules">Har mahine lagatar ${kp}% bahut mushkil hai; ek bura mahina poora hisaab badal deta hai.</span>`;
-    } else $("kOut").textContent = "Bharo aur dekho.";
+      $("kOut").innerHTML = `After ${km} months: <b>${rs(end)}</b><br>At half that return: ${rs(half)}<br><span class="rules">A steady ${kp}% every month is very hard to achieve; one bad month changes the whole picture.</span>`;
+    } else $("kOut").textContent = "Fill in the values to see the result.";
   }
   document.querySelectorAll(".cin").forEach(el => el.addEventListener("input", calc));
 
@@ -487,7 +502,7 @@
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["﻿" + rows.join("\n")], { type: "text/csv" }));
     a.download = `trading-journal-${todayStr()}.csv`; a.click(); URL.revokeObjectURL(a.href);
-    hint("setHint", `✓ ${load().length} trade ki file ban gayi.`, "ok");
+    hint("setHint", `✓ Backup file created with ${load().length} trades.`, "ok");
   };
   function parseCsv(text) {
     const rows = []; let row = [], cell = "", q = false;
@@ -504,24 +519,24 @@
   $("importCsv").onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     const rows = parseCsv((await f.text()).replace(/^﻿/, "")); const head = rows.shift() || [];
-    if (COLS.some(c => !head.includes(c))) return hint("setHint", "Yeh is app ki backup file nahi lagti.", "err");
+    if (COLS.some(c => !head.includes(c))) return hint("setHint", "This doesn't look like a backup file from this app.", "err");
     const all = load(), seen = new Set(all.map(t => [t.date, t.sym, t.qty, t.entry, t.exit].join("|"))); let added = 0;
     for (const r of rows) {
       const o = {}; head.forEach((h, i) => o[h] = r[i] ?? "");
       const t = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), date: o.date, sym: o.sym, seg: o.seg || "OPT", side: o.side === "SELL" ? "SELL" : "BUY",
         qty: Number(o.qty), entry: Number(o.entry), exit: o.exit === "" ? null : Number(o.exit), sl: o.sl === "" ? null : Number(o.sl),
-        charges: Number(o.charges) || 0, setup: o.setup, mood: o.mood, note: o.note };
+        charges: Number(o.charges) || 0, setup: o.setup, mood: OLD_MOOD[o.mood] || o.mood, note: o.note };
       if (!t.date || !t.sym || !t.qty || isNaN(t.entry)) continue;
       const k = [t.date, t.sym, t.qty, t.entry, t.exit].join("|"); if (seen.has(k)) continue;
       seen.add(k); all.push(t); added++;
     }
     save(all); renderSetups(); renderToday(); e.target.value = "";
-    hint("setHint", `✓ ${added} trade wapas aa gaye${rows.length - added ? ` (${rows.length - added} pehle se the ya galat the)` : ""}.`, "ok");
+    hint("setHint", `✓ Restored ${added} trade${added === 1 ? "" : "s"}${rows.length - added ? ` (${rows.length - added} skipped as duplicates or invalid)` : ""}.`, "ok");
   };
   $("wipe").onclick = () => {
-    const n = load().length; if (!n) return hint("setHint", "Mitane ko kuch nahi.");
-    if (!confirm(`Saare ${n} trade hamesha ke liye mit jayenge. Pehle Backup bana liya?`)) return;
-    save([]); renderToday(); renderSetups(); hint("setHint", "Sab mita diya.", "ok");
+    const n = load().length; if (!n) return hint("setHint", "There is nothing to delete.");
+    if (!confirm(`All ${n} trades will be permanently deleted. Have you downloaded a backup?`)) return;
+    save([]); renderToday(); renderSetups(); hint("setHint", "All data deleted.", "ok");
   };
 
   // ---------- Start ----------
