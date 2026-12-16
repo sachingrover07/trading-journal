@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1720">
+<meta name="description" content="Trading Journal aur Calculator: apne trades likho, P&L, win rate aur galtiyan dekho. Data sirf aapke phone mein.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Trade Journal">
+<title>Trading Journal & Calculator | Stock Market Guru Ji</title>
+<style>
+  :root { --bg:#0f1720; --card:#17212b; --line:#26323f; --text:#e8eef4; --muted:#8b9bab;
+          --accent:#2ea6ff; --green:#2fbf71; --red:#e5534b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width:640px; margin:0 auto; padding:max(16px,env(safe-area-inset-top)) 14px max(40px,env(safe-area-inset-bottom)); }
+  h1 { font-size:20px; margin:4px 0 2px; }
+  h2 { font-size:15px; margin:0 0 10px; }
+  .sub { color:var(--muted); font-size:13px; margin-bottom:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:14px; }
+  label { display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; }
+  input, select, textarea { width:100%; padding:11px 12px; font-size:16px; color:var(--text); background:var(--bg);
+    border:1px solid var(--line); border-radius:10px; outline:none; font-family:inherit; }
+  input:focus, select:focus, textarea:focus { border-color:var(--accent); }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+  .tabs { display:flex; gap:6px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:5px; margin-bottom:14px;
+          position:sticky; top:6px; z-index:5; }
+  .tabs button { flex:1; padding:10px 4px; font-size:14px; font-weight:600; border:0; border-radius:10px; cursor:pointer; background:none; color:var(--muted); }
+  .tabs button.on { background:var(--accent); color:#fff; }
+  .seg { display:flex; gap:6px; flex-wrap:wrap; }
+  .seg button { flex:1; padding:10px 6px; font-size:14px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--text); cursor:pointer; }
+  .seg button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .seg button.on.sell { background:var(--red); border-color:var(--red); }
+  .btn { padding:12px 16px; font-size:15px; font-weight:600; border-radius:10px; border:0; background:var(--accent); color:#fff; cursor:pointer; }
+  .btn.alt { background:var(--bg); border:1px solid var(--line); color:var(--text); }
+  .btn.small { padding:8px 12px; font-size:13px; }
+  .btn.danger { background:none; border:1px solid var(--red); color:var(--red); }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .hint { font-size:13px; margin-top:8px; min-height:1em; white-space:pre-line; color:var(--muted); }
+  .hint.err { color:var(--red); } .hint.ok { color:var(--green); }
+  .pos { color:var(--green); } .neg { color:var(--red); }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .stat { background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:10px; }
+  .stat b { display:block; font-size:18px; margin-top:2px; }
+  .stat span { font-size:11px; color:var(--muted); }
+  .trade { border-top:1px solid var(--line); padding:10px 0; display:grid; grid-template-columns:1fr auto; gap:4px; }
+  .trade:first-child { border-top:0; }
+  .trade .t1 { font-weight:600; }
+  .trade .t2 { font-size:12px; color:var(--muted); }
+  .trade .pl { text-align:right; font-weight:700; }
+  .trade .acts { grid-column:1 / -1; display:flex; gap:6px; }
+  .trade .acts button { padding:5px 10px; font-size:12px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--text); cursor:pointer; }
+  .tag { display:inline-block; font-size:11px; padding:2px 7px; border-radius:20px; background:var(--bg); border:1px solid var(--line); margin-left:4px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { padding:7px 4px; border-top:1px solid var(--line); text-align:right; }
+  th:first-child, td:first-child { text-align:left; }
+  th { color:var(--muted); font-weight:500; border-top:0; }
+  .cal { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+  .cal div { aspect-ratio:1; border-radius:6px; font-size:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; background:var(--bg); border:1px solid var(--line); }
+  .cal .h { background:none; border:0; color:var(--muted); aspect-ratio:auto; }
+  .cal .e { visibility:hidden; }
+  .result { background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:12px; margin-top:12px; line-height:1.7; }
+  .result b { font-size:18px; }
+  .rules { font-size:12px; color:var(--muted); line-height:1.5; }
+  svg text { fill:var(--muted); font-size:10px; }
+  [hidden] { display:none !important; }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#000c; color:#fff; padding:10px 16px; border-radius:20px; font-size:14px; z-index:50; }
+</style>
+</head>
+<body>
+<main>
+  <h1>📒 Trading Journal</h1>
+  <div class="sub">Har trade likho, apni galtiyan pakdo, behtar trader bano. Data sirf aapke phone/browser mein rehta hai.</div>
+
+  <div class="tabs" id="tabs">
+    <button data-v="add" class="on">➕ Trade</button>
+    <button data-v="list">📋 List</button>
+    <button data-v="stats">📊 Report</button>
+    <button data-v="calc">🧮 Calculator</button>
+  </div>
+
+  <!-- ===== Trade add ===== -->
+  <section id="p-add">
+    <div class="card">
+      <h2 id="formTitle">Naya trade</h2>
+      <div class="row">
+        <div><label for="fDate">Date</label><input id="fDate" type="date"></div>
+        <div><label for="fSym">Stock / Option</label><input id="fSym" autocomplete="off" placeholder="NIFTY 25800 CE" autocapitalize="characters"></div>
+      </div>
+      <label>Segment</label>
+      <div class="seg" id="fSeg"><button data-v="OPT" class="on">Option</button><button data-v="EQ">Equity</button><button data-v="FUT">Future</button></div>
+      <label>Buy / Sell (pehle kya kiya)</label>
+      <div class="seg" id="fSide"><button data-v="BUY" class="on">Buy</button><button data-v="SELL" class="sell">Sell</button></div>
+      <div class="row3">
+        <div><label for="fQty">Qty (kul)</label><input id="fQty" inputmode="decimal" placeholder="75"></div>
+        <div><label for="fEntry">Entry ₹</label><input id="fEntry" inputmode="decimal" placeholder="120"></div>
+        <div><label for="fExit">Exit ₹</label><input id="fExit" inputmode="decimal" placeholder="khaali = open"></div>
+      </div>
+      <div class="row">
+        <div><label for="fSL">Plan wala SL ₹ (optional)</label><input id="fSL" inputmode="decimal" placeholder="90"></div>
+        <div><label for="fCharges">Charges ₹ (optional)</label><input id="fCharges" inputmode="decimal" placeholder="60"></div>
+      </div>
+      <div class="row">
+        <div><label for="fSetup">Setup / Strategy</label><input id="fSetup" list="setupList" autocomplete="off" placeholder="Breakout"></div>
+        <div><label for="fMood">Mann ki halat</label>
+          <select id="fMood"><option value="">—</option><option>😌 Shaant</option><option>🎯 Plan se</option><option>😰 Darr</option><option>🤑 Lalach</option><option>😤 Revenge</option><option>🏃 FOMO</option></select></div>
+      </div>
+      <datalist id="setupList"></datalist>
+      <label for="fNote">Note (kya seekha?)</label>
+      <textarea id="fNote" rows="2" placeholder="Jaise: SL hit hone ke baad bhi hold kiya, agli baar nahi"></textarea>
+      <div class="actions">
+        <button class="btn" id="saveTrade">💾 Save</button>
+        <button class="btn alt" id="cancelEdit" hidden>Cancel</button>
+      </div>
+      <div class="hint" id="formHint"></div>
+    </div>
+    <div class="card">
+      <h2>Aaj</h2>
+      <div class="stats" id="todayStats"></div>
+    </div>
+  </section>
+
+  <!-- ===== List ===== -->
+  <section id="p-list" hidden>
+    <div class="card">
+      <div class="row">
+        <div><label for="lFrom">Kab se</label><input id="lFrom" type="date"></div>
+        <div><label for="lTo">Kab tak</label><input id="lTo" type="date"></div>
+      </div>
+      <label for="lSearch">Dhundo (naam / setup)</label>
+      <input id="lSearch" autocomplete="off" placeholder="NIFTY, Breakout...">
+      <div class="hint" id="listSum"></div>
+    </div>
+    <div class="card"><div id="tradeList"></div></div>
+  </section>
+
+  <!-- ===== Stats ===== -->
+  <section id="p-stats" hidden>
+    <div class="card">
+      <label for="sRange">Samay</label>
+      <select id="sRange">
+        <option value="7">Pichhle 7 din</option><option value="30" selected>Pichhle 30 din</option>
+        <option value="90">Pichhle 3 mahine</option><option value="365">Pichhla 1 saal</option><option value="all">Shuru se</option>
+      </select>
+      <div class="stats" id="bigStats" style="margin-top:12px"></div>
+    </div>
+    <div class="card"><h2>📈 Equity curve (kul P&L)</h2><div id="curve"></div></div>
+    <div class="card">
+      <h2>🗓 Mahina</h2>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+        <button class="btn alt small" id="mPrev">◀</button><b id="mTitle" style="flex:1;text-align:center"></b><button class="btn alt small" id="mNext">▶</button>
+      </div>
+      <div class="cal" id="cal"></div>
+    </div>
+    <div class="card"><h2>🧩 Setup ke hisaab se</h2><div id="bySetup"></div></div>
+    <div class="card"><h2>🧠 Mann ki halat ke hisaab se</h2><div id="byMood"></div></div>
+    <div class="card"><h2>💡 Seekh</h2><div class="rules" id="insights"></div></div>
+  </section>
+
+  <!-- ===== Calculators ===== -->
+  <section id="p-calc" hidden>
+    <div class="card">
+      <h2>🎯 Kitni quantity lun? (Position size)</h2>
+      <div class="row">
+        <div><label for="cCap">Capital ₹</label><input id="cCap" class="cin" inputmode="decimal" placeholder="100000"></div>
+        <div><label for="cRisk">Ek trade mein risk %</label><input id="cRisk" class="cin" inputmode="decimal" value="1"></div>
+      </div>
+      <div class="row3">
+        <div><label for="cEntry">Entry ₹</label><input id="cEntry" class="cin" inputmode="decimal" placeholder="120"></div>
+        <div><label for="cSL">SL ₹</label><input id="cSL" class="cin" inputmode="decimal" placeholder="90"></div>
+        <div><label for="cLot">Lot size (equity = 1)</label><input id="cLot" class="cin" inputmode="decimal" value="1"></div>
+      </div>
+      <div class="result" id="cOut">Capital, Entry aur SL bharo.</div>
+    </div>
+
+    <div class="card">
+      <h2>⚖️ Risk : Reward</h2>
+      <div class="row3">
+        <div><label for="rEntry">Entry ₹</label><input id="rEntry" class="cin" inputmode="decimal" placeholder="120"></div>
+        <div><label for="rSL">SL ₹</label><input id="rSL" class="cin" inputmode="decimal" placeholder="90"></div>
+        <div><label for="rTgt">Target ₹</label><input id="rTgt" class="cin" inputmode="decimal" placeholder="180"></div>
+      </div>
+      <div class="result" id="rOut">Entry, SL aur Target bharo.</div>
+    </div>
+
+    <div class="card">
+      <h2>🧾 Option P&L</h2>
+      <div class="row">
+        <div><label for="oIdx">Index</label>
+          <select id="oIdx" class="cin"></select></div>
+        <div><label for="oLots">Kitne lot</label><input id="oLots" class="cin" inputmode="numeric" value="1"></div>
+      </div>
+      <div class="row3">
+        <div><label for="oBuy">Kharida ₹</label><input id="oBuy" class="cin" inputmode="decimal" placeholder="120"></div>
+        <div><label for="oTgt">Target ₹</label><input id="oTgt" class="cin" inputmode="decimal" placeholder="180"></div>
+        <div><label for="oSL">SL ₹</label><input id="oSL" class="cin" inputmode="decimal" placeholder="90"></div>
+      </div>
+      <label for="oLotSize">Lot size (badalta rehta hai, broker app se check karein)</label>
+      <input id="oLotSize" class="cin" inputmode="numeric">
+      <div class="result" id="oOut">Premium bharo.</div>
+    </div>
+
+    <div class="card">
+      <h2>📆 Compounding (sapna vs sach)</h2>
+      <div class="row3">
+        <div><label for="kCap">Shuru ka ₹</label><input id="kCap" class="cin" inputmode="decimal" placeholder="50000"></div>
+        <div><label for="kPct">Har mahine %</label><input id="kPct" class="cin" inputmode="decimal" placeholder="3"></div>
+        <div><label for="kMon">Kitne mahine</label><input id="kMon" class="cin" inputmode="numeric" placeholder="24"></div>
+      </div>
+      <div class="result" id="kOut">Bharo aur dekho.</div>
+    </div>
+  </section>
+
+  <!-- ===== Settings ===== -->
+  <details class="card" id="settings">
+    <summary>⚙️ Backup aur settings</summary>
+    <div class="rules" style="margin-top:8px">Data sirf isi phone/browser mein hai. Phone badalne se pehle Backup file bana lo.</div>
+    <div class="actions">
+      <button class="btn alt small" id="exportCsv">⬇️ Backup (CSV)</button>
+      <label class="btn alt small" style="margin:0;color:var(--text);font-size:13px">⬆️ Backup wapas daalo<input type="file" id="importCsv" accept=".csv,text/csv" hidden></label>
+      <button class="btn danger small" id="wipe">🗑 Sab mitao</button>
+    </div>
+    <div class="hint" id="setHint"></div>
+  </details>
+
+  <div class="rules" style="text-align:center;margin-top:10px">
+    ⚠️ Yeh sirf record rakhne aur hisaab lagane ka tool hai. Koi stock recommendation nahi. Charges ka hisaab aap khud daalein.<br>
+    <button class="btn alt small" id="installBtn" hidden style="margin-top:10px">📲 App install karo</button>
+  </div>
+</main>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const KEY = "tj_trades", KEY_SET = "tj_settings";
+  const fmt = n => (Math.round(n * 100) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  const rs = n => (n < 0 ? "−₹" : "₹") + fmt(Math.abs(n));
+  const cls = n => n > 0 ? "pos" : n < 0 ? "neg" : "";
+  const todayStr = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const num = id => { const v = $(id).value.trim(); return v === "" ? null : Number(v.replace(/,/g, "")); };
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function hint(id, msg, c = "") { $(id).textContent = msg; $(id).className = "hint" + (c ? " " + c : ""); }
+  let toastT; function toast(m) { $("toast").textContent = m; $("toast").hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $("toast").hidden = true, 2000); }
+
+  // ---------- Data ----------
+  function load() { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } }
+  function save(t) { localStorage.setItem(KEY, JSON.stringify(t)); }
+  function getSet() { try { return { cap: "", lots: {}, ...JSON.parse(localStorage.getItem(KEY_SET) || "{}") }; } catch { return { cap: "", lots: {} }; } }
+  const putSet = s => localStorage.setItem(KEY_SET, JSON.stringify(s));
+  const isClosed = t => t.exit !== null && t.exit !== undefined && t.exit !== "";
+  const pnl = t => isClosed(t) ? (t.exit - t.entry) * t.qty * (t.side === "SELL" ? -1 : 1) - (t.charges || 0) : 0;
+  const rMult = t => { if (!isClosed(t) || !t.sl) return null; const risk = Math.abs(t.entry - t.sl) * t.qty; return risk ? pnl(t) / risk : null; };
+
+  // ---------- Tabs ----------
+  const seg = (id, v) => $(id).querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  const segVal = id => $(id).querySelector("button.on").dataset.v;
+  ["fSeg", "fSide"].forEach(id => $(id).addEventListener("click", e => { const b = e.target.closest("button"); if (b) seg(id, b.dataset.v); }));
+  $("tabs").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    showTab(b.dataset.v);
+  });
+  function showTab(v) {
+    seg("tabs", v);
+    ["add", "list", "stats", "calc"].forEach(k => $("p-" + k).hidden = k !== v);
+    if (v === "list") renderList(); if (v === "stats") renderStats(); if (v === "add") renderToday();
+    localStorage.setItem("tj_tab", v);
+  }
+
+  // ---------- Add / edit ----------
+  let editId = null;
+  function resetForm() {
+    editId = null; $("formTitle").textContent = "Naya trade"; $("cancelEdit").hidden = true; $("saveTrade").textContent = "💾 Save";
+    ["fSym", "fQty", "fEntry", "fExit", "fSL", "fCharges", "fNote"].forEach(k => $(k).value = "");
+    $("fMood").value = ""; $("fDate").value = todayStr();
+  }
+  $("cancelEdit").onclick = () => { resetForm(); hint("formHint", ""); };
+  $("saveTrade").onclick = () => {
+    const t = { id: editId || Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      date: $("fDate").value || todayStr(), sym: $("fSym").value.trim().toUpperCase(), seg: segVal("fSeg"), side: segVal("fSide"),
+      qty: num("fQty"), entry: num("fEntry"), exit: num("fExit"), sl: num("fSL"), charges: num("fCharges") || 0,
+      setup: $("fSetup").value.trim(), mood: $("fMood").value, note: $("fNote").value.trim() };
+    const miss = [];
+    if (!t.sym) miss.push("naam"); if (!t.qty) miss.push("qty"); if (t.entry === null) miss.push("entry");
+    if (miss.length) return hint("formHint", "Bharo: " + miss.join(", "), "err");
+    if ([t.qty, t.entry, t.exit, t.sl, t.charges].some(v => v !== null && (isNaN(v) || v < 0))) return hint("formHint", "Sirf sahi number daalo.", "err");
+    const all = load(), i = all.findIndex(x => x.id === t.id);
+    if (i >= 0) all[i] = t; else all.push(t);
+    save(all);
+    const was = !!editId; resetForm();
+    hint("formHint", isClosed(t) ? `✓ Save. Is trade ka P&L: ${rs(pnl(t))}` : "✓ Save (open trade, exit baad mein daal dena)", "ok");
+    renderSetups(); renderToday();
+    if (was) showTab("list");
+  };
+  function editTrade(id) {
+    const t = load().find(x => x.id === id); if (!t) return;
+    showTab("add"); editId = id;
+    $("formTitle").textContent = "Trade badlo"; $("cancelEdit").hidden = false; $("saveTrade").textContent = "💾 Update";
+    $("fDate").value = t.date; $("fSym").value = t.sym; seg("fSeg", t.seg); seg("fSide", t.side);
+    $("fQty").value = t.qty; $("fEntry").value = t.entry; $("fExit").value = t.exit ?? ""; $("fSL").value = t.sl ?? "";
+    $("fCharges").value = t.charges || ""; $("fSetup").value = t.setup || ""; $("fMood").value = t.mood || ""; $("fNote").value = t.note || "";
+    hint("formHint", ""); window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function delTrade(id) {
+    const t = load().find(x => x.id === id); if (!t) return;
+    if (!confirm(`${t.sym} (${t.date}) wala trade mitana hai?`)) return;
+    save(load().filter(x => x.id !== id)); renderList(); renderToday(); toast("Trade mita diya");
+  }
+  function renderSetups() {
+    const s = [...new Set(load().map(t => t.setup).filter(Boolean))];
+    $("setupList").innerHTML = s.map(x => `<option value="${esc(x)}">`).join("");
+  }
+
+  // ---------- Stats helpers ----------
+  function summary(ts) {
+    const c = ts.filter(isClosed), p = c.map(pnl), wins = p.filter(x => x > 0), losses = p.filter(x => x < 0);
+    const gw = wins.reduce((a, b) => a + b, 0), gl = -losses.reduce((a, b) => a + b, 0), net = gw - gl;
+    let peak = 0, run = 0, dd = 0;
+    [...c].sort((a, b) => a.date.localeCompare(b.date)).forEach(t => { run += pnl(t); peak = Math.max(peak, run); dd = Math.max(dd, peak - run); });
+    const rs_ = c.map(rMult).filter(x => x !== null);
+    return { n: c.length, open: ts.length - c.length, net, wins: wins.length, losses: losses.length,
+      wr: c.length ? wins.length / c.length * 100 : 0, avgW: wins.length ? gw / wins.length : 0, avgL: losses.length ? gl / losses.length : 0,
+      pf: gl ? gw / gl : (gw ? Infinity : 0), exp: c.length ? net / c.length : 0, dd,
+      avgR: rs_.length ? rs_.reduce((a, b) => a + b, 0) / rs_.length : null, charges: c.reduce((a, t) => a + (t.charges || 0), 0) };
+  }
+  const statBox = (label, val, c = "") => `<div class="stat"><span>${label}</span><b class="${c}">${val}</b></div>`;
+
+  function renderToday() {
+    const s = summary(load().filter(t => t.date === todayStr()));
+    $("todayStats").innerHTML = statBox("Aaj ka P&L", rs(s.net), cls(s.net)) + statBox("Trades", s.n + (s.open ? ` (+${s.open} open)` : "")) + statBox("Win rate", s.n ? Math.round(s.wr) + "%" : "—");
+  }
+
+  // ---------- List ----------
+  function renderList() {
+    const from = $("lFrom").value, to = $("lTo").value, q = $("lSearch").value.trim().toUpperCase();
+    const ts = load().filter(t => (!from || t.date >= from) && (!to || t.date <= to) && (!q || t.sym.includes(q) || (t.setup || "").toUpperCase().includes(q)))
+      .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+    const s = summary(ts);
+    $("listSum").innerHTML = ts.length ? `${ts.length} trade · Net <b class="${cls(s.net)}">${rs(s.net)}</b> · Win rate ${Math.round(s.wr)}%` : "";
+    $("tradeList").innerHTML = ts.length ? "" : '<div class="rules">Abhi koi trade nahi. ➕ Trade tab se pehla trade likho.</div>';
+    for (const t of ts) {
+      const d = document.createElement("div"); d.className = "trade";
+      const p = pnl(t), r = rMult(t);
+      d.innerHTML = `<div><div class="t1">${esc(t.sym)} <span class="tag">${t.side === "BUY" ? "Buy" : "Sell"}</span>${t.setup ? `<span class="tag">${esc(t.setup)}</span>` : ""}${t.mood ? `<span class="tag">${esc(t.mood)}</span>` : ""}</div>
+        <div class="t2">${t.date} · Qty ${fmt(t.qty)} · ${fmt(t.entry)} → ${isClosed(t) ? fmt(t.exit) : "open"}${r !== null ? ` · ${r >= 0 ? "+" : ""}${r.toFixed(1)}R` : ""}</div>
+        ${t.note ? `<div class="t2">📝 ${esc(t.note)}</div>` : ""}</div>
+        <div class="pl ${cls(p)}">${isClosed(t) ? rs(p) : "⏳"}</div>
+        <div class="acts"><button data-a="e">✏️ Badlo</button><button data-a="d">🗑</button></div>`;
+      d.querySelector('[data-a="e"]').onclick = () => editTrade(t.id);
+      d.querySelector('[data-a="d"]').onclick = () => delTrade(t.id);
+      $("tradeList").append(d);
+    }
+  }
+  ["lFrom", "lTo", "lSearch"].forEach(id => $(id).addEventListener("input", renderList));
+
+  // ---------- Stats ----------
+  let calMonth = todayStr().slice(0, 7);
+  function rangeTrades() {
+    const v = $("sRange").value, all = load();
+    if (v === "all") return all;
+    const from = new Date(Date.now() - Number(v) * 864e5).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    return all.filter(t => t.date >= from);
+  }
+  function renderStats() {
+    const ts = rangeTrades(), s = summary(ts);
+    $("bigStats").innerHTML =
+      statBox("Net P&L", rs(s.net), cls(s.net)) + statBox("Trades", s.n) + statBox("Win rate", s.n ? Math.round(s.wr) + "%" : "—") +
+      statBox("Avg jeet", rs(s.avgW), "pos") + statBox("Avg haar", rs(-s.avgL), "neg") +
+      statBox("Profit factor", s.pf === Infinity ? "∞" : s.pf.toFixed(2)) +
+      statBox("Har trade avg", rs(s.exp), cls(s.exp)) + statBox("Max girawat", rs(-s.dd), s.dd ? "neg" : "") +
+      statBox("Avg R", s.avgR === null ? "—" : (s.avgR >= 0 ? "+" : "") + s.avgR.toFixed(2) + "R", s.avgR === null ? "" : cls(s.avgR));
+    renderCurve(ts); renderCal(); renderGroup(ts, "setup", "bySetup", "Bina setup"); renderGroup(ts, "mood", "byMood", "Nahi likha");
+    renderInsights(ts, s);
+  }
+  $("sRange").addEventListener("change", renderStats);
+
+  function renderCurve(ts) {
+    const c = ts.filter(isClosed).sort((a, b) => a.date.localeCompare(b.date));
+    if (c.length < 2) { $("curve").innerHTML = '<div class="rules">Kam se kam 2 band trade chahiye.</div>'; return; }
+    const pts = [0]; c.forEach(t => pts.push(pts[pts.length - 1] + pnl(t)));
+    const W = 600, H = 180, P = 8, mn = Math.min(...pts), mx = Math.max(...pts), span = mx - mn || 1;
+    const x = i => P + i * (W - 2 * P) / (pts.length - 1), y = v => H - P - (v - mn) * (H - 2 * P) / span;
+    const line = pts.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+    const end = pts[pts.length - 1], col = end >= 0 ? "var(--green)" : "var(--red)";
+    $("curve").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Equity curve">
+      <line x1="${P}" x2="${W - P}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)" stroke-dasharray="4 4"/>
+      <path d="${line}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/>
+      <text x="${P}" y="12">${rs(mx)}</text><text x="${P}" y="${H - 2}">${rs(mn)}</text>
+      <text x="${W - P}" y="${Math.max(12, y(end) - 6)}" text-anchor="end" style="fill:${col};font-weight:700">${rs(end)}</text></svg>`;
+  }
+  function renderCal() {
+    const [Y, M] = calMonth.split("-").map(Number);
+    $("mTitle").textContent = new Date(Y, M - 1, 1).toLocaleDateString("hi-IN", { month: "long", year: "numeric" });
+    const byDay = {}; load().filter(t => isClosed(t) && t.date.startsWith(calMonth)).forEach(t => byDay[t.date] = (byDay[t.date] || 0) + pnl(t));
+    const first = (new Date(Y, M - 1, 1).getDay() + 6) % 7, days = new Date(Y, M, 0).getDate();
+    const vals = Object.values(byDay).map(Math.abs), big = Math.max(1, ...vals);
+    let h = ["So", "Ma", "Bu", "Gu", "Sh", "Sa", "Ra"].map(d => `<div class="h">${d}</div>`).join("") + '<div class="e"></div>'.repeat(first);
+    for (let d = 1; d <= days; d++) {
+      const k = `${calMonth}-${String(d).padStart(2, "0")}`, v = byDay[k];
+      const bg = v === undefined ? "" : `background:${v >= 0 ? "rgba(47,191,113," : "rgba(229,83,75,"}${(0.2 + 0.6 * Math.abs(v) / big).toFixed(2)})`;
+      h += `<div style="${bg}" title="${k}${v !== undefined ? ": " + rs(v) : ""}"><b>${d}</b>${v !== undefined ? `<span>${Math.abs(v) >= 1000 ? (v / 1000).toFixed(1) + "k" : Math.round(v)}</span>` : ""}</div>`;
+    }
+    const tot = Object.values(byDay).reduce((a, b) => a + b, 0);
+    $("cal").innerHTML = h;
+    $("mTitle").innerHTML += ` <span class="${cls(tot)}" style="font-size:13px">${rs(tot)}</span>`;
+  }
+  const shiftMonth = n => { const [Y, M] = calMonth.split("-").map(Number), d = new Date(Y, M - 1 + n, 1); calMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; renderCal(); };
+  $("mPrev").onclick = () => shiftMonth(-1); $("mNext").onclick = () => shiftMonth(1);
+
+  function renderGroup(ts, key, box, none) {
+    const g = {};
+    ts.filter(isClosed).forEach(t => { const k = t[key] || none; (g[k] = g[k] || []).push(t); });
+    const rows = Object.entries(g).map(([k, a]) => [k, summary(a)]).sort((a, b) => b[1].net - a[1].net);
+    $(box).innerHTML = rows.length ? `<table><tr><th>${key === "setup" ? "Setup" : "Halat"}</th><th>Trades</th><th>Win%</th><th>Net</th></tr>` +
+      rows.map(([k, s]) => `<tr><td>${esc(k)}</td><td>${s.n}</td><td>${Math.round(s.wr)}%</td><td class="${cls(s.net)}">${rs(s.net)}</td></tr>`).join("") + "</table>"
+      : '<div class="rules">Abhi data nahi.</div>';
+  }
+  function renderInsights(ts, s) {
+    const out = [], c = ts.filter(isClosed);
+    if (c.length < 5) { $("insights").textContent = "5 ya zyada band trade likhoge toh yahan aapke liye seekh dikhegi."; return; }
+    if (s.avgL > s.avgW && s.wr < 60) out.push(`❗ Aapki avg haar (${rs(s.avgL)}) avg jeet (${rs(s.avgW)}) se badi hai. SL chhota rakho ya target lamba.`);
+    if (s.wr >= 50 && s.net < 0) out.push("❗ Zyada trade jeetne ke baad bhi nuksaan: chhote profit jaldi book ho rahe hain, nuksaan lamba chal raha hai.");
+    const bad = ["😤 Revenge", "🏃 FOMO", "🤑 Lalach", "😰 Darr"].map(m => [m, summary(c.filter(t => t.mood === m))]).filter(([, x]) => x.n && x.net < 0);
+    bad.forEach(([m, x]) => out.push(`🧠 "${m}" wale ${x.n} trade mein ${rs(x.net)}. Aisi halat mein trade mat lo.`));
+    const noSL = c.filter(t => !t.sl).length;
+    if (noSL / c.length > 0.4) out.push(`🛑 ${noSL} trade bina SL ke likhe. Har trade se pehle SL tay karo.`);
+    if (s.charges > Math.abs(s.net) * 0.3 && s.charges > 0) out.push(`💸 Charges ${rs(s.charges)} hain, jo P&L ka bada hissa hai. Kam aur behtar trade lo.`);
+    const days = {}; c.forEach(t => days[t.date] = (days[t.date] || 0) + 1);
+    const over = Object.values(days).filter(n => n > 5).length;
+    if (over) out.push(`📉 ${over} din 5 se zyada trade liye. Overtrading par nazar rakho.`);
+    if (!out.length) out.push("✅ Sab theek chal raha hai. Apne niyam par tike raho.");
+    $("insights").innerHTML = out.map(esc).join("<br>");
+  }
+
+  // ---------- Calculators ----------
+  // Lot size exchange badalta rehta hai: yeh sirf shuru ke number hain, user badal sakta hai (yaad rehta hai)
+  const LOTS = { NIFTY: 75, BANKNIFTY: 35, FINNIFTY: 65, MIDCPNIFTY: 140, SENSEX: 20, "Stock / Other": 1 };
+  Object.keys(LOTS).forEach(k => $("oIdx").insertAdjacentHTML("beforeend", `<option>${k}</option>`));
+  const lotOf = k => getSet().lots[k] ?? LOTS[k];
+  $("oIdx").addEventListener("change", () => { $("oLotSize").value = lotOf($("oIdx").value); calc(); });
+  $("oLotSize").addEventListener("change", () => { const s = getSet(); s.lots[$("oIdx").value] = Number($("oLotSize").value) || 1; putSet(s); });
+  $("cCap").addEventListener("change", () => { const s = getSet(); s.cap = $("cCap").value; putSet(s); });
+
+  function calc() {
+    // Position size
+    const cap = num("cCap"), risk = num("cRisk"), e = num("cEntry"), sl = num("cSL"), lot = num("cLot") || 1;
+    if (cap && risk && e !== null && sl !== null && e !== sl) {
+      const riskRs = cap * risk / 100, per = Math.abs(e - sl), raw = riskRs / per, qty = Math.floor(raw / lot) * lot;
+      $("cOut").innerHTML = qty > 0
+        ? `Quantity: <b>${fmt(qty)}</b>${lot > 1 ? ` (${fmt(qty / lot)} lot)` : ""}<br>SL lage toh nuksaan: <span class="neg">${rs(-qty * per)}</span> (capital ka ${fmt(qty * per / cap * 100)}%)<br>Paisa lagega: ${rs(qty * e)}`
+        : `<span class="neg">Itne risk mein 1 lot bhi nahi banta.</span> 1 lot ka risk: ${rs(lot * per)} = capital ka ${fmt(lot * per / cap * 100)}%. SL paas rakho ya trade chhod do.`;
+    } else $("cOut").textContent = "Capital, Entry aur SL bharo.";
+    // R:R
+    const re = num("rEntry"), rsl = num("rSL"), rt = num("rTgt");
+    if (re !== null && rsl !== null && rt !== null && re !== rsl) {
+      const r = Math.abs(rt - re) / Math.abs(re - rsl), be = 100 / (1 + r);
+      const wrong = (rt > re) !== (re > rsl);
+      $("rOut").innerHTML = wrong ? '<span class="neg">Target aur SL entry ke alag-alag taraf hone chahiye.</span>'
+        : `Risk : Reward = <b>1 : ${r.toFixed(2)}</b><br>Bina nuksaan ke liye kam se kam <b>${be.toFixed(0)}%</b> trade jeetne honge.<br>${r >= 2 ? "✅ Achha setup" : r >= 1 ? "⚠️ Theek-thaak" : "❌ Risk zyada, reward kam"}`;
+    } else $("rOut").textContent = "Entry, SL aur Target bharo.";
+    // Option P&L
+    const ob = num("oBuy"), ot = num("oTgt"), os = num("oSL"), lots = num("oLots") || 1, ls = num("oLotSize") || 1, q = lots * ls;
+    if (ob !== null) {
+      $("oOut").innerHTML = `Kul qty: ${fmt(q)} · Lagaya: <b>${rs(ob * q)}</b>` +
+        (ot !== null ? `<br>Target par: <span class="${cls(ot - ob)}">${rs((ot - ob) * q)}</span>` : "") +
+        (os !== null ? `<br>SL par: <span class="${cls(os - ob)}">${rs((os - ob) * q)}</span>` : "") +
+        `<br><span class="rules">Brokerage, STT aur tax alag.</span>`;
+    } else $("oOut").textContent = "Premium bharo.";
+    // Compounding
+    const kc = num("kCap"), kp = num("kPct"), km = num("kMon");
+    if (kc && kp !== null && km) {
+      const end = kc * Math.pow(1 + kp / 100, km), half = kc * Math.pow(1 + kp / 200, km);
+      $("kOut").innerHTML = `${km} mahine baad: <b>${rs(end)}</b><br>Agar aadha hi return mila: ${rs(half)}<br><span class="rules">Har mahine lagatar ${kp}% bahut mushkil hai; ek bura mahina poora hisaab badal deta hai.</span>`;
+    } else $("kOut").textContent = "Bharo aur dekho.";
+  }
+  document.querySelectorAll(".cin").forEach(el => el.addEventListener("input", calc));
+
+  // ---------- Backup ----------
+  const COLS = ["date", "sym", "seg", "side", "qty", "entry", "exit", "sl", "charges", "setup", "mood", "note"];
+  const csvCell = v => { const s = String(v ?? ""); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  $("exportCsv").onclick = () => {
+    const rows = [COLS.join(","), ...load().map(t => COLS.map(k => csvCell(t[k])).join(","))];
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["﻿" + rows.join("\n")], { type: "text/csv" }));
+    a.download = `trading-journal-${todayStr()}.csv`; a.click(); URL.revokeObjectURL(a.href);
+    hint("setHint", `✓ ${load().length} trade ki file ban gayi.`, "ok");
+  };
+  function parseCsv(text) {
+    const rows = []; let row = [], cell = "", q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+      else if (c === '"') q = true; else if (c === ",") { row.push(cell); cell = ""; }
+      else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+      else cell += c;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(r => r.some(x => x.trim()));
+  }
+  $("importCsv").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    const rows = parseCsv((await f.text()).replace(/^﻿/, "")); const head = rows.shift() || [];
+    if (COLS.some(c => !head.includes(c))) return hint("setHint", "Yeh is app ki backup file nahi lagti.", "err");
+    const all = load(), seen = new Set(all.map(t => [t.date, t.sym, t.qty, t.entry, t.exit].join("|"))); let added = 0;
+    for (const r of rows) {
+      const o = {}; head.forEach((h, i) => o[h] = r[i] ?? "");
+      const t = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), date: o.date, sym: o.sym, seg: o.seg || "OPT", side: o.side === "SELL" ? "SELL" : "BUY",
+        qty: Number(o.qty), entry: Number(o.entry), exit: o.exit === "" ? null : Number(o.exit), sl: o.sl === "" ? null : Number(o.sl),
+        charges: Number(o.charges) || 0, setup: o.setup, mood: o.mood, note: o.note };
+      if (!t.date || !t.sym || !t.qty || isNaN(t.entry)) continue;
+      const k = [t.date, t.sym, t.qty, t.entry, t.exit].join("|"); if (seen.has(k)) continue;
+      seen.add(k); all.push(t); added++;
+    }
+    save(all); renderSetups(); renderToday(); e.target.value = "";
+    hint("setHint", `✓ ${added} trade wapas aa gaye${rows.length - added ? ` (${rows.length - added} pehle se the ya galat the)` : ""}.`, "ok");
+  };
+  $("wipe").onclick = () => {
+    const n = load().length; if (!n) return hint("setHint", "Mitane ko kuch nahi.");
+    if (!confirm(`Saare ${n} trade hamesha ke liye mit jayenge. Pehle Backup bana liya?`)) return;
+    save([]); renderToday(); renderSetups(); hint("setHint", "Sab mita diya.", "ok");
+  };
+
+  // ---------- Start ----------
+  resetForm(); renderSetups(); renderToday();
+  const st = getSet(); if (st.cap) $("cCap").value = st.cap;
+  $("oIdx").value = "NIFTY"; $("oLotSize").value = lotOf("NIFTY"); calc();
+  const lastTab = localStorage.getItem("tj_tab"); if (["add", "list", "stats", "calc"].includes(lastTab)) showTab(lastTab);
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  let inst = null;
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); inst = e; $("installBtn").hidden = false; });
+  $("installBtn").onclick = async () => { if (!inst) return; inst.prompt(); await inst.userChoice; inst = null; $("installBtn").hidden = true; };
+})();
+</script>
+</body>
+</html>
