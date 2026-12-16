@@ -97,6 +97,10 @@
   #p-calc > .card { animation-delay:0s !important; }
   .tile.big b { color:#fff; font-size:17px; } .tile.big span { color:#cbd5e1; } .tile.big em { font-style:normal; margin-left:auto; font-size:22px; color:#4ade80; }
   .grp { font-size:12px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--muted); margin:6px 2px 10px; }
+  .split { display:flex; height:12px; border-radius:99px; overflow:hidden; background:#e2e8f0; margin:12px 0 6px; }
+  .split i { display:block; height:100%; } .split .iv { background:#1d4ed8; } .split .gn { background:#16a34a; }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; color:var(--muted); } .legend b { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+  .bigv { font-size:26px; font-weight:800; color:var(--navy); letter-spacing:-.5px; }
   .backbar { display:flex; align-items:center; gap:10px; margin:0 0 12px; }
   .backbar button { font:inherit; font-size:14px; font-weight:600; color:var(--navy); background:#fff; border:1px solid var(--line); border-radius:10px; padding:8px 12px; cursor:pointer; box-shadow:var(--shadow); }
   .backbar b { font-size:16px; color:var(--navy); }
@@ -128,7 +132,9 @@
       <button class="tile" data-go="pos"><span class="ic b"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span><b>Position Size</b><span>How many lots or shares to buy for your risk</span></button>
       <button class="tile" data-go="rr"><span class="ic a"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 006 0zM17 7l-3 7a3 3 0 006 0z"/></svg></span><b>Risk : Reward</b><span>Ratio and rupee risk vs reward</span></button>
       <button class="tile" data-go="opt"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><path d="M7 15l4-4 3 3 5-6"/></svg></span><b>Option P&amp;L</b><span>Profit or loss at target and stop loss</span></button>
-      <button class="tile" data-go="sip"><span class="ic p"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/></svg></span><b>Compounding &amp; SIP</b><span>Lump sum, monthly SIP and step-up</span></button>
+      <button class="tile" data-go="sip"><span class="ic p"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/></svg></span><b>SIP Calculator</b><span>Same amount every month</span></button>
+      <button class="tile" data-go="lump"><span class="ic a"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5c0-1.4 5-1.4 5 0 0 2.6-5 1.4-5 3.4 0 1.5 5 1.5 5 0"/></svg></span><b>Lump Sum</b><span>One-time investment growth</span></button>
+      <button class="tile" data-go="step"><span class="ic b"><svg viewBox="0 0 24 24"><path d="M3 20h5v-5h5v-5h5V5h3"/></svg></span><b>Step-up SIP</b><span>SIP that grows every year</span></button>
     </div>
   </section>
 
@@ -270,18 +276,36 @@
     </div>
 
     <div class="card" id="c-sip">
-      <h2>Compounding &amp; SIP</h2>
-      <div class="row">
-        <div><label for="kCap">Lump sum (one time) ₹</label><input id="kCap" class="cin" inputmode="decimal" placeholder="50000"></div>
-        <div><label for="kSip">Monthly SIP ₹</label><input id="kSip" class="cin" inputmode="decimal" placeholder="5000"></div>
-      </div>
+      <h2>SIP calculator</h2>
       <div class="row3">
-        <div><label for="kStep">SIP step-up % a year</label><input id="kStep" class="cin" inputmode="decimal" placeholder="10"></div>
-        <div><label for="kPct">Annual return %</label><input id="kPct" class="cin" inputmode="decimal" placeholder="12"></div>
-        <div><label for="kMon">Years</label><input id="kMon" class="cin" inputmode="decimal" placeholder="10"></div>
+        <div><label for="sAmt">Monthly SIP ₹</label><input id="sAmt" class="cin" inputmode="decimal" placeholder="5000" value="5000"></div>
+        <div><label for="sPct">Annual return %</label><input id="sPct" class="cin" inputmode="decimal" placeholder="12" value="12"></div>
+        <div><label for="sYrs">Years</label><input id="sYrs" class="cin" inputmode="decimal" placeholder="10" value="10"></div>
       </div>
-      <p class="rules" style="margin:6px 0 0">Leave the SIP blank for a one-time investment only. Step-up raises the SIP once every year.</p>
-      <div class="result" id="kOut">Fill in the values to see the result.</div>
+      <div class="result" id="sOut"></div>
+    </div>
+
+    <div class="card" id="c-lump">
+      <h2>Lump sum calculator</h2>
+      <div class="row3">
+        <div><label for="lAmt">One-time amount ₹</label><input id="lAmt" class="cin" inputmode="decimal" placeholder="100000" value="100000"></div>
+        <div><label for="lPct">Annual return %</label><input id="lPct" class="cin" inputmode="decimal" placeholder="12" value="12"></div>
+        <div><label for="lYrs">Years</label><input id="lYrs" class="cin" inputmode="decimal" placeholder="10" value="10"></div>
+      </div>
+      <div class="result" id="lOut"></div>
+    </div>
+
+    <div class="card" id="c-step">
+      <h2>Step-up SIP calculator</h2>
+      <div class="row">
+        <div><label for="uAmt">Monthly SIP in year 1 ₹</label><input id="uAmt" class="cin" inputmode="decimal" placeholder="5000" value="5000"></div>
+        <div><label for="uStep">Step-up % every year</label><input id="uStep" class="cin" inputmode="decimal" placeholder="10" value="10"></div>
+      </div>
+      <div class="row">
+        <div><label for="uPct">Annual return %</label><input id="uPct" class="cin" inputmode="decimal" placeholder="12" value="12"></div>
+        <div><label for="uYrs">Years</label><input id="uYrs" class="cin" inputmode="decimal" placeholder="10" value="10"></div>
+      </div>
+      <div class="result" id="uOut"></div>
     </div>
   </section>
 
@@ -340,7 +364,7 @@
   const segVal = id => $(id).querySelector("button.on").dataset.v;
   ["fSeg", "fSide"].forEach(id => $(id).addEventListener("click", e => { const b = e.target.closest("button"); if (b) seg(id, b.dataset.v); }));
   $("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showTab(b.dataset.v); });
-  const JOURNAL = ["add", "list", "stats"], CALCS = { pos: "Position size", rr: "Risk : reward", opt: "Option P&L", sip: "Compounding & SIP" };
+  const JOURNAL = ["add", "list", "stats"], CALCS = { pos: "Position size", rr: "Risk : reward", opt: "Option P&L", sip: "SIP calculator", lump: "Lump sum calculator", step: "Step-up SIP calculator" };
   const VIEWS = ["home", ...JOURNAL, ...Object.keys(CALCS)];
   // Show one view: the home screen, a journal tab, or a single calculator.
   function render(v) {
@@ -595,34 +619,44 @@
         w.map(note).join("") +
         `<br><span class="rules">Brokerage, STT and taxes are extra.</span>`;
     } else $("oOut").textContent = "Enter the premium.";
-    // Lump sum + monthly SIP (paid at the start of each month, stepped up once a year),
-    // compounded monthly at the effective monthly rate of the annual return.
-    const kc = num("kCap") || 0, ks = num("kSip") || 0, kst = num("kStep") || 0, kp = num("kPct"), ky = num("kMon");
-    if ((kc > 0 || ks > 0) && kp !== null && kp > -100 && ky && ky > 0 && ky <= 60) {
-      const months = Math.round(ky * 12), R = n => rs(Math.round(n));
-      const grow = rate => {
-        const m = Math.pow(1 + rate / 100, 1 / 12) - 1, rows = [];
-        let v = kc, inv = kc, sip = ks;
-        for (let i = 0; i < months; i++) {
-          if (i > 0 && i % 12 === 0) sip *= 1 + kst / 100;
-          v += sip; inv += sip; v *= 1 + m;
-          if ((i + 1) % 12 === 0 || i === months - 1) rows.push({ y: (i + 1) / 12, inv, v, sip });
-        }
-        return { v, inv, rows };
-      };
-      const a = grow(kp), h = grow(kp / 2), gain = a.v - a.inv;
+    // SIP / lump sum / step-up SIP. SIP is paid at the start of each month; money grows monthly at the
+    // effective monthly rate of the annual return; step-up raises the SIP once every 12 months.
+    const R = n => rs(Math.round(n));
+    const grow = (lump, sip, step, rate, yrs) => {
+      const m = Math.pow(1 + rate / 100, 1 / 12) - 1, months = Math.round(yrs * 12), rows = [];
+      let v = lump, inv = lump;
+      for (let i = 0; i < months; i++) {
+        if (i > 0 && i % 12 === 0) sip *= 1 + step / 100;
+        v += sip; inv += sip; v *= 1 + m;
+        if ((i + 1) % 12 === 0 || i === months - 1) rows.push({ y: (i + 1) / 12, inv, v, sip });
+      }
+      return { v, inv, rows, sip };
+    };
+    const plan = (out, lump, sip, step, rate, yrs, extra) => {
+      if (!(lump > 0 || sip > 0) || rate === null || rate <= -100 || !yrs || yrs <= 0 || yrs > 60) {
+        $(out).textContent = "Fill in all the values to see the result."; return;
+      }
+      const a = grow(lump, sip, step, rate, yrs), h = grow(lump, sip, step, rate / 2, yrs), gain = a.v - a.inv;
       const every = a.rows.length <= 10 ? 1 : Math.ceil(a.rows.length / 10);
       const rows = a.rows.filter((x, i) => (i + 1) % every === 0 || i === a.rows.length - 1);
-      const dbl = !ks && kp > 0 ? Math.log(2) / Math.log(1 + kp / 100) : null;
-      $("kOut").innerHTML = `Value after ${fmt(ky)} year${ky === 1 ? "" : "s"}: <b>${R(a.v)}</b>` +
-        `<br>Total invested: ${R(a.inv)}` +
-        `<br>Total ${gain >= 0 ? "gain" : "loss"}: <span class="${cls(gain)}">${R(gain)}</span> (${fmt(gain / a.inv * 100)}% of what you put in)` +
-        (ks ? `<br>Monthly SIP: ${R(ks)} in year 1${kst ? ` → ${R(a.rows[a.rows.length - 1].sip)} in the last year` : ""}` : "") +
-        (dbl ? `<br>Money doubles in about <b>${dbl.toFixed(1)} years</b>` : "") +
-        `<br>At half that return (${fmt(kp / 2)}% a year): ${R(h.v)}` +
+      const ip = Math.max(0, Math.min(100, a.inv / Math.max(a.v, a.inv) * 100));
+      $(out).innerHTML = `Estimated value after ${fmt(yrs)} year${yrs === 1 ? "" : "s"}<br><span class="bigv">${R(a.v)}</span>` +
+        `<div class="split"><i class="iv" style="width:${ip}%"></i><i class="gn" style="width:${100 - ip}%"></i></div>` +
+        `<div class="legend"><span><b style="background:#1d4ed8"></b>Invested ${R(a.inv)}</span><span><b style="background:#16a34a"></b>Est. ${gain >= 0 ? "returns" : "loss"} <span class="${cls(gain)}">${R(gain)}</span></span></div>` +
+        (extra ? extra(a) : "") +
+        `<br>At half that return (${fmt(rate / 2)}% a year): ${R(h.v)}` +
         `<table style="margin-top:10px"><tr><th>Year</th><th>Invested</th><th>Value</th></tr>${rows.map(x => `<tr><td>${fmt(x.y)}</td><td>${R(x.inv)}</td><td>${R(x.v)}</td></tr>`).join("")}</table>` +
-        `<span class="rules">SIP is added at the start of each month and grows monthly at an effective ${fmt(kp)}% a year. Returns in trading and markets are never fixed: a 50% loss needs a 100% gain just to get back to where you started.</span>`;
-    } else $("kOut").textContent = "Enter a lump sum or a monthly SIP, the annual return and the years.";
+        `<span class="rules">Illustration only. Market returns are never fixed and can be negative; ${fmt(rate)}% a year is an assumption, not a promise.</span>`;
+    };
+    plan("sOut", 0, num("sAmt") || 0, 0, num("sPct"), num("sYrs"));
+    plan("lOut", num("lAmt") || 0, 0, 0, num("lPct"), num("lYrs"), () => {
+      const r = num("lPct"); return r > 0 ? `<br>Money doubles in about <b>${(Math.log(2) / Math.log(1 + r / 100)).toFixed(1)} years</b>` : "";
+    });
+    plan("uOut", 0, num("uAmt") || 0, num("uStep") || 0, num("uPct"), num("uYrs"), a => {
+      const flat = grow(0, num("uAmt") || 0, 0, num("uPct"), num("uYrs"));
+      return `<br>Monthly SIP: ${R(num("uAmt"))} in year 1 → <b>${R(a.rows[a.rows.length - 1].sip)}</b> in the last year` +
+        `<br>Without step-up you would have ${R(flat.v)}: step-up adds <span class="pos">${R(a.v - flat.v)}</span>`;
+    });
   }
   document.querySelectorAll(".cin").forEach(el => el.addEventListener("input", calc));
 
