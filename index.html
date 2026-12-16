@@ -77,6 +77,24 @@
   svg text { fill:var(--muted); font-size:10px; }
   details.card summary { cursor:pointer; font-weight:600; color:var(--navy); }
   [hidden] { display:none !important; }
+  .hello { margin:4px 2px 14px; } .hello h1 { font-size:21px; margin:0 0 4px; color:var(--navy); letter-spacing:-.3px; } .hello p { margin:0; color:var(--muted); font-size:14px; }
+  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+  .tile { font:inherit; text-align:left; background:#fff; border:1px solid var(--line); border-radius:14px; padding:15px; cursor:pointer; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:4px; color:var(--ink); transition:transform .15s, box-shadow .15s, border-color .15s; }
+  .tile:hover { border-color:#cbd5e1; box-shadow:0 10px 24px rgba(11,37,69,.10); transform:translateY(-2px); }
+  .tile:active { transform:scale(.98); }
+  .tile .ic { width:40px; height:40px; border-radius:11px; display:grid; place-items:center; background:var(--green-soft); color:var(--green); margin-bottom:6px; }
+  .tile .ic svg { width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+  .tile .ic.b { background:#eef2ff; color:var(--blue); } .tile .ic.a { background:#fef3c7; color:#b45309; } .tile .ic.p { background:#fae8ff; color:#a21caf; }
+  .tile b { font-size:15px; color:var(--navy); } .tile span { font-size:12.5px; color:var(--muted); line-height:1.4; }
+  .tile.big { grid-column:1 / -1; background:linear-gradient(135deg,#0b2545,#1e40af); border:0; color:#fff; flex-direction:row; align-items:center; gap:14px; padding:18px; }
+  .tile.big .ic { background:rgba(255,255,255,.14); color:#4ade80; margin:0; width:48px; height:48px; flex:none; }
+  .tile.big .tx { display:flex; flex-direction:column; gap:3px; min-width:0; }
+  #p-calc > .card { animation-delay:0s !important; }
+  .tile.big b { color:#fff; font-size:17px; } .tile.big span { color:#cbd5e1; } .tile.big em { font-style:normal; margin-left:auto; font-size:22px; color:#4ade80; }
+  .grp { font-size:12px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--muted); margin:6px 2px 10px; }
+  .backbar { display:flex; align-items:center; gap:10px; margin:0 0 12px; }
+  .backbar button { font:inherit; font-size:14px; font-weight:600; color:var(--navy); background:#fff; border:1px solid var(--line); border-radius:10px; padding:8px 12px; cursor:pointer; box-shadow:var(--shadow); }
+  .backbar b { font-size:16px; color:var(--navy); }
   .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--navy); color:#fff; padding:10px 18px; border-radius:20px; font-size:14px; z-index:50; box-shadow:0 10px 30px rgba(0,0,0,.2); }
   .foot { text-align:center; margin-top:10px; }
   .foot a { color:var(--blue); }
@@ -94,11 +112,26 @@
   <a class="site" href="https://stockmarketguruji.co.in/">Website →</a>
 </div></header>
 <main>
-  <div class="tabs" id="tabs">
+  <!-- ===== Home: every tool opens on its own ===== -->
+  <section id="p-home" hidden>
+    <div class="hello"><h1>What would you like to open?</h1><p>Tap a tool. Use ← All tools to come back.</p></div>
+    <div class="tiles">
+      <button class="tile big" data-go="add"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M9 12h6M9 16h6M9 8h3"/></svg></span><span class="tx"><b>Trading Journal</b><span id="homeJ">Log trades and see your reports</span></span><em>→</em></button>
+    </div>
+    <div class="grp">Calculators</div>
+    <div class="tiles">
+      <button class="tile" data-go="pos"><span class="ic b"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span><b>Position Size</b><span>How many lots or shares to buy for your risk</span></button>
+      <button class="tile" data-go="rr"><span class="ic a"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 006 0zM17 7l-3 7a3 3 0 006 0z"/></svg></span><b>Risk : Reward</b><span>Ratio and rupee risk vs reward</span></button>
+      <button class="tile" data-go="opt"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><path d="M7 15l4-4 3 3 5-6"/></svg></span><b>Option P&amp;L</b><span>Profit or loss at target and stop loss</span></button>
+      <button class="tile" data-go="sip"><span class="ic p"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/></svg></span><b>Compounding &amp; SIP</b><span>Lump sum, monthly SIP and step-up</span></button>
+    </div>
+  </section>
+
+  <div class="backbar" id="backBar" hidden><button id="backBtn" type="button">← All tools</button><b id="viewTitle"></b></div>
+  <div class="tabs" id="tabs" hidden>
     <button data-v="add" class="on">Add</button>
     <button data-v="list">Trades</button>
     <button data-v="stats">Reports</button>
-    <button data-v="calc">Calculators</button>
   </div>
 
   <!-- ===== Add trade ===== -->
@@ -181,7 +214,7 @@
 
   <!-- ===== Calculators ===== -->
   <section id="p-calc" hidden>
-    <div class="card">
+    <div class="card" id="c-pos">
       <h2>Position size</h2>
       <div class="row">
         <div><label for="cCap">Capital ₹</label><input id="cCap" class="cin" inputmode="decimal" placeholder="100000"></div>
@@ -198,7 +231,7 @@
       <div class="result" id="cOut">Enter capital, entry and stop loss.</div>
     </div>
 
-    <div class="card">
+    <div class="card" id="c-rr">
       <h2>Risk : reward</h2>
       <div class="row3">
         <div><label for="rIdx">Index / instrument</label><select id="rIdx" class="cin"></select></div>
@@ -213,7 +246,7 @@
       <div class="result" id="rOut">Enter entry, stop loss and target.</div>
     </div>
 
-    <div class="card">
+    <div class="card" id="c-opt">
       <h2>Option P&amp;L</h2>
       <div class="row3">
         <div><label for="oIdx">Index / instrument</label><select id="oIdx" class="cin"></select></div>
@@ -231,13 +264,18 @@
       <div class="result" id="oOut">Enter the premium.</div>
     </div>
 
-    <div class="card">
-      <h2>Compounding: expectation vs reality</h2>
-      <div class="row3">
-        <div><label for="kCap">Starting capital ₹</label><input id="kCap" class="cin" inputmode="decimal" placeholder="50000"></div>
-        <div><label for="kPct">Annual return %</label><input id="kPct" class="cin" inputmode="decimal" placeholder="12"></div>
-        <div><label for="kMon">Years</label><input id="kMon" class="cin" inputmode="decimal" placeholder="5"></div>
+    <div class="card" id="c-sip">
+      <h2>Compounding &amp; SIP</h2>
+      <div class="row">
+        <div><label for="kCap">Lump sum (one time) ₹</label><input id="kCap" class="cin" inputmode="decimal" placeholder="50000"></div>
+        <div><label for="kSip">Monthly SIP ₹</label><input id="kSip" class="cin" inputmode="decimal" placeholder="5000"></div>
       </div>
+      <div class="row3">
+        <div><label for="kStep">SIP step-up % a year</label><input id="kStep" class="cin" inputmode="decimal" placeholder="10"></div>
+        <div><label for="kPct">Annual return %</label><input id="kPct" class="cin" inputmode="decimal" placeholder="12"></div>
+        <div><label for="kMon">Years</label><input id="kMon" class="cin" inputmode="decimal" placeholder="10"></div>
+      </div>
+      <p class="rules" style="margin:6px 0 0">Leave the SIP blank for a one-time investment only. Step-up raises the SIP once every year.</p>
       <div class="result" id="kOut">Fill in the values to see the result.</div>
     </div>
   </section>
@@ -295,12 +333,33 @@
   const segVal = id => $(id).querySelector("button.on").dataset.v;
   ["fSeg", "fSide"].forEach(id => $(id).addEventListener("click", e => { const b = e.target.closest("button"); if (b) seg(id, b.dataset.v); }));
   $("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showTab(b.dataset.v); });
-  function showTab(v) {
-    seg("tabs", v);
-    ["add", "list", "stats", "calc"].forEach(k => $("p-" + k).hidden = k !== v);
+  const JOURNAL = ["add", "list", "stats"], CALCS = { pos: "Position size", rr: "Risk : reward", opt: "Option P&L", sip: "Compounding & SIP" };
+  const VIEWS = ["home", ...JOURNAL, ...Object.keys(CALCS)];
+  // Show one view: the home screen, a journal tab, or a single calculator.
+  function render(v) {
+    if (v === "calc") v = "home";
+    if (!VIEWS.includes(v)) v = "home";
+    const isJ = JOURNAL.includes(v), isC = v in CALCS;
+    $("p-home").hidden = v !== "home";
+    $("backBar").hidden = v === "home";
+    $("tabs").hidden = !isJ;
+    $("settings").hidden = !isJ;
+    JOURNAL.forEach(k => $("p-" + k).hidden = k !== v);
+    $("p-calc").hidden = !isC;
+    Object.keys(CALCS).forEach(k => $("c-" + k).hidden = k !== v);
+    $("viewTitle").textContent = isJ ? "Trading Journal" : isC ? CALCS[v] : "";
+    if (isJ) seg("tabs", v);
     if (v === "list") renderList(); if (v === "stats") renderStats(); if (v === "add") renderToday();
-    localStorage.setItem("tj_tab", v);
+    if (v === "home") { const n = load().length; $("homeJ").textContent = n ? `${n} trade${n === 1 ? "" : "s"} logged · add, review and see reports` : "Log trades and see your reports"; }
+    window.scrollTo(0, 0);
   }
+  function showTab(v) {
+    if (location.hash.slice(1) !== v) history.pushState(null, "", "#" + v);
+    render(v);
+  }
+  window.addEventListener("popstate", () => render(location.hash.slice(1) || "home"));
+  $("p-home").addEventListener("click", e => { const t = e.target.closest("[data-go]"); if (t) showTab(t.dataset.go); });
+  $("backBtn").onclick = () => showTab("home");
 
   // ---------- Add / edit ----------
   let editId = null;
@@ -529,21 +588,34 @@
         w.map(x => `<br><small>${x}</small>`).join("") +
         `<br><span class="rules">Brokerage, STT and taxes are extra.</span>`;
     } else $("oOut").textContent = "Enter the premium.";
-    // Compounded once a year at the annual rate.
-    const kc = num("kCap"), kp = num("kPct"), ky = num("kMon");
-    if (kc && kp !== null && kp > -100 && ky && ky > 0 && ky <= 100) {
-      const g = r => kc * Math.pow(1 + r / 100, ky), R = n => rs(Math.round(n));
-      const end = g(kp), half = g(kp / 2), gain = end - kc;
-      const dbl = kp > 0 ? Math.log(2) / Math.log(1 + kp / 100) : null;
-      const yrs = [], step = ky <= 10 ? 1 : Math.ceil(ky / 10);
-      for (let y = step; y < ky; y += step) yrs.push(y); yrs.push(ky);
-      $("kOut").innerHTML = `After ${fmt(ky)} year${ky === 1 ? "" : "s"} at ${fmt(kp)}% a year: <b>${R(end)}</b>` +
-        `<br>Total ${gain >= 0 ? "gain" : "loss"}: <span class="${cls(gain)}">${R(gain)}</span> (${fmt(gain / kc * 100)}%)` +
+    // Lump sum + monthly SIP (paid at the start of each month, stepped up once a year),
+    // compounded monthly at the effective monthly rate of the annual return.
+    const kc = num("kCap") || 0, ks = num("kSip") || 0, kst = num("kStep") || 0, kp = num("kPct"), ky = num("kMon");
+    if ((kc > 0 || ks > 0) && kp !== null && kp > -100 && ky && ky > 0 && ky <= 60) {
+      const months = Math.round(ky * 12), R = n => rs(Math.round(n));
+      const grow = rate => {
+        const m = Math.pow(1 + rate / 100, 1 / 12) - 1, rows = [];
+        let v = kc, inv = kc, sip = ks;
+        for (let i = 0; i < months; i++) {
+          if (i > 0 && i % 12 === 0) sip *= 1 + kst / 100;
+          v += sip; inv += sip; v *= 1 + m;
+          if ((i + 1) % 12 === 0 || i === months - 1) rows.push({ y: (i + 1) / 12, inv, v, sip });
+        }
+        return { v, inv, rows };
+      };
+      const a = grow(kp), h = grow(kp / 2), gain = a.v - a.inv;
+      const every = a.rows.length <= 10 ? 1 : Math.ceil(a.rows.length / 10);
+      const rows = a.rows.filter((x, i) => (i + 1) % every === 0 || i === a.rows.length - 1);
+      const dbl = !ks && kp > 0 ? Math.log(2) / Math.log(1 + kp / 100) : null;
+      $("kOut").innerHTML = `Value after ${fmt(ky)} year${ky === 1 ? "" : "s"}: <b>${R(a.v)}</b>` +
+        `<br>Total invested: ${R(a.inv)}` +
+        `<br>Total ${gain >= 0 ? "gain" : "loss"}: <span class="${cls(gain)}">${R(gain)}</span> (${fmt(gain / a.inv * 100)}% of what you put in)` +
+        (ks ? `<br>Monthly SIP: ${R(ks)} in year 1${kst ? ` → ${R(a.rows[a.rows.length - 1].sip)} in the last year` : ""}` : "") +
         (dbl ? `<br>Money doubles in about <b>${dbl.toFixed(1)} years</b>` : "") +
-        `<br>At half that return (${fmt(kp / 2)}% a year): ${R(half)}` +
-        `<table class="tbl" style="margin-top:10px"><tr><th>Year</th><th>Value</th></tr>${yrs.map(y => `<tr><td>${fmt(y)}</td><td>${R(kc * Math.pow(1 + kp / 100, y))}</td></tr>`).join("")}</table>` +
-        `<span class="rules">Returns in trading are never fixed. One bad year changes the whole picture: a 50% loss needs a 100% gain just to get back to where you started.</span>`;
-    } else $("kOut").textContent = "Fill in the values to see the result.";
+        `<br>At half that return (${fmt(kp / 2)}% a year): ${R(h.v)}` +
+        `<table style="margin-top:10px"><tr><th>Year</th><th>Invested</th><th>Value</th></tr>${rows.map(x => `<tr><td>${fmt(x.y)}</td><td>${R(x.inv)}</td><td>${R(x.v)}</td></tr>`).join("")}</table>` +
+        `<span class="rules">SIP is added at the start of each month and grows monthly at an effective ${fmt(kp)}% a year. Returns in trading and markets are never fixed: a 50% loss needs a 100% gain just to get back to where you started.</span>`;
+    } else $("kOut").textContent = "Enter a lump sum or a monthly SIP, the annual return and the years.";
   }
   document.querySelectorAll(".cin").forEach(el => el.addEventListener("input", calc));
 
@@ -597,9 +669,7 @@
   const st = getSet(); if (st.cap) { $("cCap").value = st.cap; $("oCap").value = st.cap; }
   [["cIdx", "cLot"], ["rIdx", "rLot"], ["oIdx", "oLotSize"]].forEach(([sel, inp]) => { $(sel).value = LOTS[st[sel]] ? st[sel] : "NIFTY"; $(inp).value = lotOf($(sel).value); });
   calc();
-  const TABS = ["add", "list", "stats", "calc"], hashTab = location.hash.slice(1), lastTab = localStorage.getItem("tj_tab");
-  if (TABS.includes(hashTab)) showTab(hashTab); else if (TABS.includes(lastTab)) showTab(lastTab);
-  window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (TABS.includes(h)) showTab(h); });
+  render(location.hash.slice(1) || "home");
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   let inst = null;
