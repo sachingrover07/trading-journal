@@ -235,8 +235,8 @@
       <h2>Compounding: expectation vs reality</h2>
       <div class="row3">
         <div><label for="kCap">Starting capital ₹</label><input id="kCap" class="cin" inputmode="decimal" placeholder="50000"></div>
-        <div><label for="kPct">Monthly return %</label><input id="kPct" class="cin" inputmode="decimal" placeholder="3"></div>
-        <div><label for="kMon">Months</label><input id="kMon" class="cin" inputmode="numeric" placeholder="24"></div>
+        <div><label for="kPct">Annual return %</label><input id="kPct" class="cin" inputmode="decimal" placeholder="12"></div>
+        <div><label for="kMon">Years</label><input id="kMon" class="cin" inputmode="decimal" placeholder="5"></div>
       </div>
       <div class="result" id="kOut">Fill in the values to see the result.</div>
     </div>
@@ -529,10 +529,20 @@
         w.map(x => `<br><small>${x}</small>`).join("") +
         `<br><span class="rules">Brokerage, STT and taxes are extra.</span>`;
     } else $("oOut").textContent = "Enter the premium.";
-    const kc = num("kCap"), kp = num("kPct"), km = num("kMon");
-    if (kc && kp !== null && km) {
-      const end = kc * Math.pow(1 + kp / 100, km), half = kc * Math.pow(1 + kp / 200, km);
-      $("kOut").innerHTML = `After ${km} months: <b>${rs(end)}</b><br>At half that return: ${rs(half)}<br><span class="rules">A steady ${kp}% every month is very hard to achieve; one bad month changes the whole picture.</span>`;
+    // Compounded once a year at the annual rate.
+    const kc = num("kCap"), kp = num("kPct"), ky = num("kMon");
+    if (kc && kp !== null && kp > -100 && ky && ky > 0 && ky <= 100) {
+      const g = r => kc * Math.pow(1 + r / 100, ky), R = n => rs(Math.round(n));
+      const end = g(kp), half = g(kp / 2), gain = end - kc;
+      const dbl = kp > 0 ? Math.log(2) / Math.log(1 + kp / 100) : null;
+      const yrs = [], step = ky <= 10 ? 1 : Math.ceil(ky / 10);
+      for (let y = step; y < ky; y += step) yrs.push(y); yrs.push(ky);
+      $("kOut").innerHTML = `After ${fmt(ky)} year${ky === 1 ? "" : "s"} at ${fmt(kp)}% a year: <b>${R(end)}</b>` +
+        `<br>Total ${gain >= 0 ? "gain" : "loss"}: <span class="${cls(gain)}">${R(gain)}</span> (${fmt(gain / kc * 100)}%)` +
+        (dbl ? `<br>Money doubles in about <b>${dbl.toFixed(1)} years</b>` : "") +
+        `<br>At half that return (${fmt(kp / 2)}% a year): ${R(half)}` +
+        `<table class="tbl" style="margin-top:10px"><tr><th>Year</th><th>Value</th></tr>${yrs.map(y => `<tr><td>${fmt(y)}</td><td>${R(kc * Math.pow(1 + kp / 100, y))}</td></tr>`).join("")}</table>` +
+        `<span class="rules">Returns in trading are never fixed. One bad year changes the whole picture: a 50% loss needs a 100% gain just to get back to where you started.</span>`;
     } else $("kOut").textContent = "Fill in the values to see the result.";
   }
   document.querySelectorAll(".cin").forEach(el => el.addEventListener("input", calc));
