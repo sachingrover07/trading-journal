@@ -41,6 +41,7 @@
   .seg button { flex:1; padding:10px 6px; font-size:14px; font-weight:600; border-radius:10px; border:1px solid #cbd5e1; background:#fff; color:var(--ink); cursor:pointer; }
   .seg button.on { background:var(--navy); border-color:var(--navy); color:#fff; }
   .seg button.on.sell { background:var(--red); border-color:var(--red); }
+  .seg button.on.ce { background:var(--green); border-color:var(--green); }
   .btn { padding:12px 18px; font-size:15px; font-weight:600; border-radius:10px; border:1px solid transparent; background:var(--green); color:#fff; cursor:pointer; transition:transform .15s, background .15s; }
   .btn:hover { background:#15803d; } .btn:active { transform:scale(.98); }
   .btn.alt { background:#fff; border-color:#cbd5e1; color:var(--navy); }
@@ -59,7 +60,7 @@
   .trade .t1 { font-weight:700; color:var(--navy); }
   .trade .t2 { font-size:12.5px; color:var(--muted); }
   .trade .pl { text-align:right; font-weight:700; }
-  .trade .acts { grid-column:1 / -1; display:flex; gap:6px; }
+  .trade .acts { grid-column:1 / -1; display:flex; gap:6px; flex-wrap:wrap; }
   .trade .acts button { padding:5px 10px; font-size:12px; border-radius:8px; border:1px solid var(--line); background:#fff; color:var(--body); cursor:pointer; }
   .tag { display:inline-block; font-size:11px; font-weight:600; padding:2px 8px; border-radius:20px; background:var(--bg); border:1px solid var(--line); margin-left:4px; color:var(--body); }
   .tag.b { background:var(--green-soft); border-color:#bbf7d0; color:var(--green); } .tag.s { background:var(--red-soft); border-color:#fecaca; color:var(--red); }
@@ -112,6 +113,30 @@
   .backbar { display:flex; align-items:center; gap:10px; margin:0 0 12px; }
   .backbar button { font:inherit; font-size:14px; font-weight:600; color:var(--navy); background:#fff; border:1px solid var(--line); border-radius:10px; padding:8px 12px; cursor:pointer; box-shadow:var(--shadow); }
   .backbar b { font-size:16px; color:var(--navy); }
+  .sug { border:1px solid var(--line); border-radius:12px; margin-top:8px; overflow:hidden; background:#fff; box-shadow:0 10px 24px rgba(11,37,69,.10); }
+  .sug button { display:flex; width:100%; justify-content:space-between; align-items:center; gap:10px; padding:12px 14px; border:0; border-top:1px solid var(--line); background:#fff; font:inherit; font-size:15px; font-weight:700; color:var(--navy); cursor:pointer; text-align:left; }
+  .sug button:first-child { border-top:0; } .sug button:hover, .sug button:focus { background:var(--bg); outline:none; }
+  .sug button.hi { background:#eef2ff; box-shadow:inset 3px 0 0 var(--blue); }
+  .seg button:focus-visible, .seg button:focus { outline:3px solid #93c5fd; outline-offset:2px; }
+  .kbd { font-size:12px; color:var(--muted); margin:-6px 0 10px; }
+  .sug small { font-weight:500; color:var(--muted); font-size:12px; text-align:right; }
+  .sug .ce { color:var(--green); } .sug .pe { color:var(--red); }
+  .autotag { font-size:10.5px; font-weight:700; letter-spacing:.4px; background:var(--green-soft); color:#166534; border-radius:6px; padding:2px 7px; margin-left:4px; }
+  .expline { font-size:15px; font-weight:700; color:var(--navy); padding:10px 12px; background:var(--bg); border:1px solid var(--line); border-radius:10px; }
+  .expline small { font-weight:500; color:var(--muted); font-size:12.5px; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:7px; align-items:center; }
+  .chips:empty { display:none; }
+  .chip { font:inherit; padding:7px 12px; font-size:13px; font-weight:600; border-radius:99px; border:1px solid #cbd5e1; background:#fff; color:var(--navy); cursor:pointer; }
+  .chip.on { background:var(--navy); border-color:var(--navy); color:#fff; }
+  .chip:active { transform:scale(.96); }
+  .chiplbl { font-size:12px; color:var(--muted); font-weight:600; }
+  .quick { width:100%; margin-bottom:12px; text-align:left; background:var(--green-soft); border-color:#bbf7d0; color:#166534; }
+  .quick:hover { background:#bbf7d0; }
+  .otr { display:flex; align-items:center; gap:10px; border-top:1px solid var(--line); padding:10px 0; }
+  .cbs { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .cb { font:inherit; font-size:13px; font-weight:700; padding:7px 11px; border-radius:9px; border:1px solid #cbd5e1; background:#fff; color:var(--navy); cursor:pointer; }
+  .cb.sl { border-color:#fecaca; background:var(--red-soft); color:#b91c1c; } .cb.tg { border-color:#bbf7d0; background:var(--green-soft); color:#166534; }
+  .otr:first-child { border-top:0; } .otr div { flex:1; min-width:0; } .otr .t2 { font-size:12.5px; color:var(--muted); }
   .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--navy); color:#fff; padding:10px 18px; border-radius:20px; font-size:14px; z-index:50; box-shadow:0 10px 30px rgba(0,0,0,.2); }
   .foot { text-align:center; margin-top:10px; }
   .foot a { color:var(--blue); }
@@ -178,28 +203,50 @@
   <section id="p-add">
     <div class="card">
       <h2 id="formTitle">New trade</h2>
+      <div class="kbd">⌨️ Press Enter to go to the next box. On CE/PE or Buy/Sell use ← → to change. Qty: type 2L for 2 lots.</div>
+      <button class="btn alt quick" id="repeatBtn" type="button" hidden></button>
       <div class="row">
         <div><label for="fDate">Date</label><input id="fDate" type="date"></div>
-        <div><label for="fSym">Symbol</label><input id="fSym" autocomplete="off" placeholder="NIFTY 25800 CE" autocapitalize="characters"></div>
+        <div><label for="fSym">Symbol</label><input id="fSym" autocomplete="off" placeholder="e.g. 25700 or RELI" autocapitalize="characters"></div>
       </div>
+      <div class="sug" id="symSug" hidden></div>
+      <div class="chips" id="symChips"></div>
       <label>Segment</label>
       <div class="seg" id="fSeg"><button data-v="OPT" class="on">Options</button><button data-v="EQ">Equity</button><button data-v="FUT">Futures</button></div>
+      <div id="optBox">
+        <label>Option type</label>
+        <div class="seg" id="fOpt"><button data-v="CE" class="on ce">CE (Call)</button><button data-v="PE" class="sell">PE (Put)</button></div>
+      </div>
+      <div id="termBox" hidden>
+        <label>Trade type</label>
+        <div class="seg" id="fTerm"><button data-v="INTRA" class="on">Intraday</button><button data-v="POS">Positional</button><button data-v="HOLD" id="holdBtn">Hold / Delivery</button></div>
+      </div>
+      <div id="expBox">
+        <label>Expiry <span class="autotag">auto</span></label>
+        <div class="expline" id="expTxt"></div>
+        <div class="chips" id="expChips"></div>
+        <input id="fExp" type="date" hidden style="margin-top:8px" aria-label="Other expiry date">
+      </div>
       <label>Direction</label>
-      <div class="seg" id="fSide"><button data-v="BUY" class="on">Buy / Long</button><button data-v="SELL" class="sell">Sell / Short</button></div>
+      <div class="seg" id="fSide"><button data-v="BUY" class="on" id="sideBuy">Buy</button><button data-v="SELL" class="sell" id="sideSell">Sell (writing)</button></div>
       <div class="row3">
-        <div><label for="fQty">Quantity</label><input id="fQty" inputmode="decimal" placeholder="75"></div>
-        <div><label for="fEntry">Entry ₹</label><input id="fEntry" inputmode="decimal" placeholder="120"></div>
+        <div><label for="fQty">Quantity</label><input id="fQty" inputmode="decimal" placeholder="e.g. 65"></div>
+        <div><label for="fEntry">Entry ₹</label><input id="fEntry" inputmode="decimal" placeholder="e.g. 120"></div>
         <div><label for="fExit">Exit ₹</label><input id="fExit" inputmode="decimal" placeholder="Blank = open"></div>
       </div>
-      <div class="row">
-        <div><label for="fSL">Planned stop loss ₹</label><input id="fSL" inputmode="decimal" placeholder="Optional"></div>
-        <div><label for="fCharges">Charges ₹</label><input id="fCharges" inputmode="decimal" placeholder="Optional"></div>
+      <div class="chips" id="lotChips"></div>
+      <div class="row3">
+        <div><label for="fSL">Stop loss ₹</label><input id="fSL" inputmode="decimal" placeholder="e.g. 90"></div>
+        <div><label for="fTgt">Target ₹</label><input id="fTgt" inputmode="decimal" placeholder="e.g. 180"></div>
+        <div><label for="fCharges">Charges ₹</label><input id="fCharges" inputmode="decimal" placeholder="Auto"></div>
       </div>
-      <div class="row">
-        <div><label for="fSetup">Setup / strategy</label><input id="fSetup" list="setupList" autocomplete="off" placeholder="Breakout"></div>
-        <div><label for="fMood">Mindset</label>
-          <select id="fMood"><option value="">—</option><option>😌 Calm</option><option>🎯 As planned</option><option>😰 Fear</option><option>🤑 Greed</option><option>😤 Revenge</option><option>🏃 FOMO</option></select></div>
-      </div>
+      <div class="kbd" id="chgInfo" style="margin:6px 0 0"></div>
+      <label for="fSetup">Setup / strategy</label>
+      <input id="fSetup" list="setupList" autocomplete="off" placeholder="e.g. Breakout">
+      <div class="chips" id="setupChips"></div>
+      <label>Mindset</label>
+      <input type="hidden" id="fMood">
+      <div class="chips" id="moodChips" style="margin-top:0"></div>
       <datalist id="setupList"></datalist>
       <label for="fNote">Notes / lesson learned</label>
       <textarea id="fNote" rows="2" placeholder="e.g. Held past my stop loss. Exit at the stop next time."></textarea>
@@ -208,6 +255,10 @@
         <button class="btn alt" id="cancelEdit" hidden>Cancel</button>
       </div>
       <div class="hint" id="formHint"></div>
+    </div>
+    <div class="card" id="openCard" hidden>
+      <h2>Open trades: close in 1 tap</h2>
+      <div id="openList"></div>
     </div>
     <div class="card">
       <h2>Today</h2>
@@ -247,6 +298,7 @@
       </div>
       <div class="cal" id="cal"></div>
     </div>
+    <div class="card"><h2>By trade type (CE / PE, intraday, positional, hold)</h2><div id="byType"></div></div>
     <div class="card"><h2>By setup</h2><div id="bySetup"></div></div>
     <div class="card"><h2>By mindset</h2><div id="byMood"></div></div>
     <div class="card"><h2>Insights</h2><div class="rules" id="insights"></div></div>
@@ -258,7 +310,7 @@
       <h2>Position size</h2>
       <div class="row">
         <div><label for="cCap">Capital ₹</label><input id="cCap" class="cin" inputmode="decimal" placeholder="100000"></div>
-        <div><label for="cRisk">Risk per trade %</label><input id="cRisk" class="cin" inputmode="decimal" value="1"></div>
+        <div><label for="cRisk">Risk per trade %</label><input id="cRisk" class="cin" inputmode="decimal" placeholder="e.g. 1"></div>
       </div>
       <div class="row">
         <div><label for="cIdx">Index / instrument</label><select id="cIdx" class="cin"></select></div>
@@ -268,7 +320,7 @@
         <div><label for="cEntry">Entry ₹</label><input id="cEntry" class="cin" inputmode="decimal" placeholder="120"></div>
         <div><label for="cSL">Stop loss ₹</label><input id="cSL" class="cin" inputmode="decimal" placeholder="90"></div>
       </div>
-      <div class="result" id="cOut">Enter capital, entry and stop loss.</div>
+      <div class="result" id="cOut">Enter capital, risk %, entry and stop loss.</div>
     </div>
 
     <div class="card" id="c-rr">
@@ -276,7 +328,7 @@
       <div class="row3">
         <div><label for="rIdx">Index / instrument</label><select id="rIdx" class="cin"></select></div>
         <div><label for="rLot">Lot size</label><input id="rLot" class="cin" inputmode="numeric" value="65"></div>
-        <div><label for="rLots">Number of lots</label><input id="rLots" class="cin" inputmode="numeric" value="1"></div>
+        <div><label for="rLots">Number of lots</label><input id="rLots" class="cin" inputmode="numeric" placeholder="e.g. 1"></div>
       </div>
       <div class="row3">
         <div><label for="rEntry">Entry ₹</label><input id="rEntry" class="cin" inputmode="decimal" placeholder="120"></div>
@@ -291,7 +343,7 @@
       <div class="row3">
         <div><label for="oIdx">Index / instrument</label><select id="oIdx" class="cin"></select></div>
         <div><label for="oLotSize">Lot size</label><input id="oLotSize" class="cin" inputmode="numeric"></div>
-        <div><label for="oLots">Number of lots</label><input id="oLots" class="cin" inputmode="numeric" value="1"></div>
+        <div><label for="oLots">Number of lots</label><input id="oLots" class="cin" inputmode="numeric" placeholder="e.g. 1"></div>
       </div>
       <div class="row3">
         <div><label for="oBuy">Buy price ₹</label><input id="oBuy" class="cin" inputmode="decimal" placeholder="120"></div>
@@ -307,9 +359,9 @@
     <div class="card" id="c-sip">
       <h2>SIP calculator</h2>
       <div class="row3">
-        <div><label for="sAmt">Monthly SIP ₹</label><input id="sAmt" class="cin" inputmode="decimal" placeholder="5000" value="5000"></div>
-        <div><label for="sPct">Annual return %</label><input id="sPct" class="cin" inputmode="decimal" placeholder="12" value="12"></div>
-        <div><label for="sYrs">Years</label><input id="sYrs" class="cin" inputmode="decimal" placeholder="10" value="10"></div>
+        <div><label for="sAmt">Monthly SIP ₹</label><input id="sAmt" class="cin" inputmode="decimal" placeholder="e.g. 5000"></div>
+        <div><label for="sPct">Annual return %</label><input id="sPct" class="cin" inputmode="decimal" placeholder="e.g. 12"></div>
+        <div><label for="sYrs">Years</label><input id="sYrs" class="cin" inputmode="decimal" placeholder="e.g. 10"></div>
       </div>
       <div class="result" id="sOut"></div>
     </div>
@@ -317,9 +369,9 @@
     <div class="card" id="c-lump">
       <h2>Lump sum calculator</h2>
       <div class="row3">
-        <div><label for="lAmt">One-time amount ₹</label><input id="lAmt" class="cin" inputmode="decimal" placeholder="100000" value="100000"></div>
-        <div><label for="lPct">Annual return %</label><input id="lPct" class="cin" inputmode="decimal" placeholder="12" value="12"></div>
-        <div><label for="lYrs">Years</label><input id="lYrs" class="cin" inputmode="decimal" placeholder="10" value="10"></div>
+        <div><label for="lAmt">One-time amount ₹</label><input id="lAmt" class="cin" inputmode="decimal" placeholder="e.g. 100000"></div>
+        <div><label for="lPct">Annual return %</label><input id="lPct" class="cin" inputmode="decimal" placeholder="e.g. 12"></div>
+        <div><label for="lYrs">Years</label><input id="lYrs" class="cin" inputmode="decimal" placeholder="e.g. 10"></div>
       </div>
       <div class="result" id="lOut"></div>
     </div>
@@ -327,12 +379,12 @@
     <div class="card" id="c-step">
       <h2>Step-up SIP calculator</h2>
       <div class="row">
-        <div><label for="uAmt">Monthly SIP in year 1 ₹</label><input id="uAmt" class="cin" inputmode="decimal" placeholder="5000" value="5000"></div>
-        <div><label for="uStep">Step-up % every year</label><input id="uStep" class="cin" inputmode="decimal" placeholder="10" value="10"></div>
+        <div><label for="uAmt">Monthly SIP in year 1 ₹</label><input id="uAmt" class="cin" inputmode="decimal" placeholder="e.g. 5000"></div>
+        <div><label for="uStep">Step-up % every year</label><input id="uStep" class="cin" inputmode="decimal" placeholder="e.g. 10"></div>
       </div>
       <div class="row">
-        <div><label for="uPct">Annual return %</label><input id="uPct" class="cin" inputmode="decimal" placeholder="12" value="12"></div>
-        <div><label for="uYrs">Years</label><input id="uYrs" class="cin" inputmode="decimal" placeholder="10" value="10"></div>
+        <div><label for="uPct">Annual return %</label><input id="uPct" class="cin" inputmode="decimal" placeholder="e.g. 12"></div>
+        <div><label for="uYrs">Years</label><input id="uYrs" class="cin" inputmode="decimal" placeholder="e.g. 10"></div>
       </div>
       <div class="result" id="uOut"></div>
     </div>
@@ -347,6 +399,8 @@
       <label class="btn alt small" style="margin:0">Restore backup<input type="file" id="importCsv" accept=".csv,text/csv" hidden></label>
       <button class="btn danger small" id="wipe">Delete all data</button>
     </div>
+    <label for="setBrk">Brokerage per order ₹ (used for auto charges; enter 0 if your delivery trades are free)</label>
+    <input id="setBrk" inputmode="decimal" style="max-width:160px">
     <div class="hint" id="setHint"></div>
   </details>
 
@@ -391,7 +445,92 @@
   // ---------- Tabs ----------
   const seg = (id, v) => $(id).querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
   const segVal = id => $(id).querySelector("button.on").dataset.v;
-  ["fSeg", "fSide"].forEach(id => $(id).addEventListener("click", e => { const b = e.target.closest("button"); if (b) seg(id, b.dataset.v); }));
+  ["fSeg", "fSide", "fOpt", "fTerm"].forEach(id => $(id).addEventListener("click", e => { const b = e.target.closest("button"); if (b) seg(id, b.dataset.v); }));
+  // Options: CE / PE. Stock: Intraday / Positional / Hold. Futures: Intraday / Positional.
+  function segUI() {
+    const s = segVal("fSeg"), opt = s === "OPT";
+    $("optBox").hidden = !opt; $("termBox").hidden = opt; $("holdBtn").hidden = s !== "EQ";
+    if (s !== "EQ" && segVal("fTerm") === "HOLD") seg("fTerm", "INTRA");
+    $("sideBuy").textContent = opt ? "Buy" : "Buy / Long";
+    $("sideSell").textContent = opt ? "Sell (writing)" : "Sell / Short";
+    $("expBox").hidden = s === "EQ";
+    renderExp(); renderChg();
+  }
+  $("fSeg").addEventListener("click", segUI);
+
+  // ---------- Expiry: nearest expiry fills in by itself; chips for the next ones ----------
+  // NSE: NIFTY weekly on Tuesday; other NSE index and stock contracts monthly, last Tuesday.
+  // BSE: SENSEX weekly on Thursday; BANKEX monthly, last Thursday. Futures are always monthly.
+  // Exchange holidays can move an expiry a day earlier: change the date if so.
+  const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  function expiries(sym, segm, from, n) {
+    const k = lotKey(sym) || "", bse = k === "SENSEX" || k === "BANKEX", dow = bse ? 4 : 2;
+    const weekly = segm === "OPT" && (k === "NIFTY" || k === "SENSEX"), out = [];
+    const d = new Date((from || todayStr()) + "T00:00:00");
+    for (let i = 0; i < 120 && out.length < n; i++, d.setDate(d.getDate() + 1)) {
+      if (d.getDay() !== dow) continue;
+      const nx = new Date(d); nx.setDate(d.getDate() + 7);
+      if (weekly || nx.getMonth() !== d.getMonth()) out.push(ymd(d));
+    }
+    return out;
+  }
+  let expManual = false;
+  const shortDate = s => new Date(s + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  const longDate = s => new Date(s + "T00:00:00").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short", year: "numeric" });
+  function renderExp() {
+    if (!$("expBox") || $("expBox").hidden) return;
+    const list = $("fSym").value.trim() ? expiries($("fSym").value, segVal("fSeg"), $("fDate").value, 3) : [];
+    if (!expManual) $("fExp").value = list[0] || "";
+    const v = $("fExp").value;
+    $("expTxt").innerHTML = v ? `${esc(longDate(v))} <small>${expManual ? "(chosen by you)" : "· nearest expiry"}</small>` : '<small>Enter a symbol and the expiry fills in by itself</small>';
+    $("expChips").innerHTML = list.length ? `<span class="chiplbl">Change:</span>` + list.map(x => chip(x, shortDate(x), x === v)).join("") + chip("other", "Other date…", false) : "";
+  }
+  $("fExp").addEventListener("change", () => { expManual = !!$("fExp").value; renderExp(); });
+  $("expChips").addEventListener("click", e => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    if (b.dataset.v === "other") { $("fExp").hidden = false; $("fExp").focus(); return; }
+    $("fExp").value = b.dataset.v; expManual = true; $("fExp").hidden = true; renderExp();
+  });
+
+  // ---------- Charges: worked out by themselves when the box is left blank ----------
+  // Approximate, per Indian rules from 1 Apr 2026: STT options 0.15% and futures 0.05% on the sell side,
+  // stock intraday 0.025% sell side, delivery 0.1% both sides; NSE exchange charges; SEBI ₹10/crore;
+  // stamp duty on the buy side; GST 18% on brokerage + exchange + SEBI. Brokerage per order is a setting.
+  function estCharges(t) {
+    if (!t.qty || t.entry === null || t.exit === null || t.exit === undefined || t.exit === "") return 0;
+    const brk = Number(getSet().brk ?? 20) || 0, buyP = t.side === "BUY" ? t.entry : t.exit, sellP = t.side === "BUY" ? t.exit : t.entry;
+    const bt = buyP * t.qty, st = sellP * t.qty, to = bt + st, del = t.seg === "EQ" && t.term !== "INTRA";
+    let stt, exch, stamp;
+    if (t.seg === "OPT") { stt = st * 0.0015; exch = to * 0.0003503; stamp = bt * 0.00003; }
+    else if (t.seg === "FUT") { stt = st * 0.0005; exch = to * 0.0000173; stamp = bt * 0.00002; }
+    else if (del) { stt = to * 0.001; exch = to * 0.0000297; stamp = bt * 0.00015; }
+    else { stt = st * 0.00025; exch = to * 0.0000297; stamp = bt * 0.00003; }
+    const sebi = to * 0.000001, b = 2 * brk, gst = 0.18 * (b + exch + sebi);
+    return Math.round((b + stt + exch + stamp + sebi + gst) * 100) / 100;
+  }
+  function formTrade() {
+    const s = segVal("fSeg");
+    return { seg: s, side: segVal("fSide"), term: s === "OPT" ? "" : segVal("fTerm"), qty: num("fQty"), entry: num("fEntry"), exit: num("fExit") };
+  }
+  function renderChg() {
+    if (!$("chgInfo")) return;
+    if ($("fCharges").value.trim()) { $("chgInfo").textContent = ""; return; }
+    const t = formTrade(), c = estCharges(t);
+    $("chgInfo").textContent = c ? `Auto charges: about ${rs(c)} (brokerage ₹${getSet().brk ?? 20}/order, STT, exchange, GST, stamp duty)`
+      : "Leave charges blank: they are added by themselves once you enter the exit.";
+  }
+  ["fQty", "fEntry", "fExit", "fCharges"].forEach(id => $(id).addEventListener("input", renderChg));
+  ["fSide", "fTerm"].forEach(id => $(id).addEventListener("click", renderChg));
+  // Tapping CE / PE also fixes the end of the symbol: "NIFTY 25800" → "NIFTY 25800 CE".
+  $("fOpt").addEventListener("click", e => {
+    if (!e.target.closest("button")) return;
+    const s = $("fSym").value.trim(); if (!s) return;
+    $("fSym").value = /\s?(CE|PE)$/i.test(s) ? s.replace(/(CE|PE)$/i, segVal("fOpt")) : s + " " + segVal("fOpt");
+  });
+  const TERM = { INTRA: "Intraday", POS: "Positional", HOLD: "Hold" };
+  const optOf = t => t.opt || (/PE$/.test(t.sym) ? "PE" : /CE$/.test(t.sym) ? "CE" : "");
+  const kindOf = t => t.seg === "OPT" ? optOf(t) : TERM[t.term] || "";
+  const typeName = t => ({ OPT: "Options", EQ: "Stock", FUT: "Futures" }[t.seg] || t.seg) + (kindOf(t) ? " " + kindOf(t) : "");
   $("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showTab(b.dataset.v); });
   const JOURNAL = ["add", "list", "stats"], CALCS = { pos: "Position size", rr: "Risk : reward", opt: "Option P&L", sip: "SIP calculator", lump: "Lump sum calculator", step: "Step-up SIP calculator" };
   const VIEWS = ["home", ...JOURNAL, ...Object.keys(CALCS)];
@@ -480,24 +619,281 @@
   let editId = null;
   function resetForm() {
     editId = null; $("formTitle").textContent = "New trade"; $("cancelEdit").hidden = true; $("saveTrade").textContent = "Save trade";
-    ["fSym", "fQty", "fEntry", "fExit", "fSL", "fCharges", "fNote"].forEach(k => $(k).value = "");
-    $("fMood").value = ""; $("fDate").value = todayStr();
+    ["fSym", "fQty", "fEntry", "fExit", "fSL", "fTgt", "fCharges", "fSetup", "fNote", "fExp"].forEach(k => $(k).value = ""); expManual = false; $("fExp").hidden = true;
+    setMood(""); $("fDate").value = todayStr(); renderQuick(); renderExp(); renderChg();
+  }
+
+  // ---------- Quick add: 1-tap chips ----------
+  const MOODS = ["😌 Calm", "🎯 As planned", "😰 Fear", "🤑 Greed", "😤 Revenge", "🏃 FOMO"];
+  const SETUPS = ["Breakout", "Reversal", "Support bounce", "Trend follow", "Scalp"];
+  const chip = (v, label, on) => `<button type="button" class="chip${on ? " on" : ""}" data-v="${esc(v)}">${esc(label)}</button>`;
+  const onChip = (id, fn) => $(id).addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) fn(b.dataset.v); });
+  const recent = () => load().sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  function setMood(v) { $("fMood").value = v || ""; $("moodChips").innerHTML = MOODS.map(m => chip(m, m, $("fMood").value === m)).join(""); }
+  onChip("moodChips", v => setMood($("fMood").value === v ? "" : v));
+  // Index from the symbol, e.g. "BANKNIFTY 52000 PE" → BANKNIFTY (lot sizes come from the calculators).
+  // Index first ("BANKNIFTY52000PE" → BANKNIFTY), else the stock symbol before the first space ("RELIANCE 1500 CE" → RELIANCE).
+  const lotKey = sym => {
+    const s = sym.toUpperCase().replace(/\s+/g, ""), idx = Object.keys(LOTS).filter(k => k !== "Stock / other").sort((a, b) => b.length - a.length).find(k => s.startsWith(k));
+    if (idx) return idx;
+    const b = sym.toUpperCase().trim().split(/\s+/)[0]; return STOCK_LOTS[b] ? b : undefined;
+  };
+  function renderLotChips() {
+    const k = lotKey($("fSym").value), lot = lotFor(k);
+    if (!lot || lot < 2 || segVal("fSeg") === "EQ") { $("lotChips").innerHTML = ""; return; }
+    $("lotChips").innerHTML = `<span class="chiplbl">${k} lot = ${lot}</span>` + [1, 2, 3, 5, 10].map(n => chip(n * lot, `${n} lot${n > 1 ? "s" : ""}`, num("fQty") === n * lot)).join("");
+  }
+  onChip("lotChips", v => { $("fQty").value = v; renderLotChips(); $("fEntry").focus(); });
+  $("fSym").addEventListener("input", () => {
+    const s = $("fSym").value.toUpperCase().trim(), m = s.match(/(CE|PE)$/);
+    if (m) { seg("fSeg", "OPT"); seg("fOpt", m[1]); } else if (/FUT$/.test(s)) seg("fSeg", "FUT");
+    segUI(); renderLotChips(); renderSug();
+  });
+  $("fSeg").addEventListener("click", () => renderSug());
+  // ---------- Symbol suggestions: "25700" → NIFTY 25700 CE / PE; "reli" → RELIANCE ----------
+  // Index strike ranges are rough, only to pick which index a typed strike belongs to.
+  const INDICES = [["NIFTY", "Nifty 50", 15000, 40000], ["BANKNIFTY", "Bank Nifty", 40000, 75000], ["SENSEX", "BSE Sensex", 65000, 120000],
+    ["FINNIFTY", "Fin Nifty", 15000, 40000], ["MIDCPNIFTY", "Midcap Nifty", 8000, 20000], ["BANKEX", "BSE Bankex", 45000, 80000], ["NIFTYNXT50", "Nifty Next 50", 50000, 100000]];
+  // Popular NSE stocks (symbol:name). Any other stock can still be typed by hand.
+  const STOCKS = ("RELIANCE:Reliance Industries|TCS:Tata Consultancy Services|HDFCBANK:HDFC Bank|ICICIBANK:ICICI Bank|INFY:Infosys|SBIN:State Bank of India|" +
+    "BHARTIARTL:Bharti Airtel|ITC:ITC|LT:Larsen & Toubro|HINDUNILVR:Hindustan Unilever|KOTAKBANK:Kotak Mahindra Bank|AXISBANK:Axis Bank|" +
+    "BAJFINANCE:Bajaj Finance|BAJAJFINSV:Bajaj Finserv|BAJAJ-AUTO:Bajaj Auto|MARUTI:Maruti Suzuki|M&M:Mahindra & Mahindra|SUNPHARMA:Sun Pharma|" +
+    "HCLTECH:HCL Technologies|WIPRO:Wipro|TECHM:Tech Mahindra|ASIANPAINT:Asian Paints|TITAN:Titan Company|ULTRACEMCO:UltraTech Cement|" +
+    "NESTLEIND:Nestle India|POWERGRID:Power Grid|NTPC:NTPC|ONGC:ONGC|COALINDIA:Coal India|TATASTEEL:Tata Steel|JSWSTEEL:JSW Steel|" +
+    "HINDALCO:Hindalco|ADANIENT:Adani Enterprises|ADANIPORTS:Adani Ports|ADANIGREEN:Adani Green Energy|ADANIPOWER:Adani Power|" +
+    "ADANIENSOL:Adani Energy Solutions|ATGL:Adani Total Gas|GRASIM:Grasim|CIPLA:Cipla|DRREDDY:Dr Reddy's Labs|DIVISLAB:Divi's Labs|" +
+    "APOLLOHOSP:Apollo Hospitals|EICHERMOT:Eicher Motors|HEROMOTOCO:Hero MotoCorp|TVSMOTOR:TVS Motor|TMPV:Tata Motors Passenger Vehicles|" +
+    "TMCV:Tata Motors Commercial Vehicles|BRITANNIA:Britannia|TATACONSUM:Tata Consumer|INDUSINDBK:IndusInd Bank|SBILIFE:SBI Life|" +
+    "HDFCLIFE:HDFC Life|ICICILIFE:ICICI Prudential Life|ICICIGI:ICICI Lombard|SHRIRAMFIN:Shriram Finance|BEL:Bharat Electronics|" +
+    "HAL:Hindustan Aeronautics|BPCL:BPCL|IOC:Indian Oil|HINDPETRO:HPCL|GAIL:GAIL|VEDL:Vedanta|HINDZINC:Hindustan Zinc|NMDC:NMDC|SAIL:SAIL|" +
+    "JINDALSTEL:Jindal Steel|TATAPOWER:Tata Power|TRENT:Trent|DMART:Avenue Supermarts (DMart)|ETERNAL:Eternal (Zomato)|SWIGGY:Swiggy|" +
+    "NYKAA:Nykaa|PAYTM:Paytm|POLICYBZR:PB Fintech (Policybazaar)|JIOFIN:Jio Financial Services|IRFC:IRFC|IRCTC:IRCTC|RVNL:Rail Vikas Nigam|" +
+    "PFC:Power Finance Corp|RECLTD:REC|BANKBARODA:Bank of Baroda|PNB:Punjab National Bank|CANBK:Canara Bank|UNIONBANK:Union Bank of India|" +
+    "INDIANB:Indian Bank|BANKINDIA:Bank of India|IDFCFIRSTB:IDFC First Bank|FEDERALBNK:Federal Bank|AUBANK:AU Small Finance Bank|" +
+    "BANDHANBNK:Bandhan Bank|YESBANK:Yes Bank|IDEA:Vodafone Idea|SUZLON:Suzlon Energy|IREDA:IREDA|NHPC:NHPC|SJVN:SJVN|BHEL:BHEL|HUDCO:HUDCO|" +
+    "MAZDOCK:Mazagon Dock|COCHINSHIP:Cochin Shipyard|BDL:Bharat Dynamics|DLF:DLF|GODREJPROP:Godrej Properties|LODHA:Lodha Developers|" +
+    "OBEROIRLTY:Oberoi Realty|PRESTIGE:Prestige Estates|PIDILITIND:Pidilite|BERGEPAINT:Berger Paints|DABUR:Dabur|MARICO:Marico|" +
+    "GODREJCP:Godrej Consumer|COLPAL:Colgate-Palmolive|HAVELLS:Havells|POLYCAB:Polycab|DIXON:Dixon Technologies|VOLTAS:Voltas|SIEMENS:Siemens|" +
+    "ABB:ABB India|CGPOWER:CG Power|CUMMINSIND:Cummins India|BOSCHLTD:Bosch|MOTHERSON:Samvardhana Motherson|ASHOKLEY:Ashok Leyland|" +
+    "BHARATFORG:Bharat Forge|MRF:MRF|APOLLOTYRE:Apollo Tyres|BALKRISIND:Balkrishna Industries|EXIDEIND:Exide Industries|AMBUJACEM:Ambuja Cements|" +
+    "ACC:ACC|SHREECEM:Shree Cement|DALBHARAT:Dalmia Bharat|LUPIN:Lupin|AUROPHARMA:Aurobindo Pharma|ZYDUSLIFE:Zydus Lifesciences|" +
+    "TORNTPHARM:Torrent Pharma|ALKEM:Alkem Labs|BIOCON:Biocon|GLENMARK:Glenmark|MANKIND:Mankind Pharma|MAXHEALTH:Max Healthcare|" +
+    "FORTIS:Fortis Healthcare|LTM:LTIMindtree|PERSISTENT:Persistent Systems|COFORGE:Coforge|MPHASIS:Mphasis|LTTS:L&T Technology Services|" +
+    "OFSS:Oracle Financial Services|KPITTECH:KPIT Technologies|TATAELXSI:Tata Elxsi|TATACOMM:Tata Communications|TATATECH:Tata Technologies|" +
+    "NAUKRI:Info Edge (Naukri)|INDIGO:InterGlobe Aviation (IndiGo)|INDHOTEL:Indian Hotels|JUBLFOOD:Jubilant FoodWorks|PAGEIND:Page Industries|" +
+    "MUTHOOTFIN:Muthoot Finance|MANAPPURAM:Manappuram Finance|CHOLAFIN:Cholamandalam Finance|LICHSGFIN:LIC Housing Finance|" +
+    "BAJAJHLDNG:Bajaj Holdings|SBICARD:SBI Cards|HDFCAMC:HDFC AMC|ANGELONE:Angel One|BSE:BSE Ltd|MCX:MCX|CDSL:CDSL|CAMS:CAMS|LICI:LIC of India|" +
+    "UPL:UPL|PIIND:PI Industries|COROMANDEL:Coromandel International|SRF:SRF|DEEPAKNTR:Deepak Nitrite|TATACHEM:Tata Chemicals|" +
+    "PETRONET:Petronet LNG|IGL:Indraprastha Gas|MGL:Mahanagar Gas|GUJGASLTD:Gujarat Gas|OIL:Oil India|CONCOR:Container Corp|DELHIVERY:Delhivery|" +
+    "ZEEL:Zee Entertainment|SUNTV:Sun TV|PVRINOX:PVR INOX|IEX:Indian Energy Exchange|KAYNES:Kaynes Technology|AMBER:Amber Enterprises|" +
+    "HINDCOPPER:Hindustan Copper|NATIONALUM:National Aluminium (NALCO)|APLAPOLLO:APL Apollo Tubes|ASTRAL:Astral|SUPREMEIND:Supreme Industries|" +
+    "KEI:KEI Industries|TIINDIA:Tube Investments|SONACOMS:Sona BLW|UNOMINDA:Uno Minda|VBL:Varun Beverages|UNITDSPR:United Spirits|" +
+    "PATANJALI:Patanjali Foods|HFCL:HFCL|TITAGARH:Titagarh Rail|JSWENERGY:JSW Energy|TORNTPOWER:Torrent Power|LAURUSLABS:Laurus Labs|" +
+    "GRANULES:Granules India|IPCALAB:Ipca Labs|SYNGENE:Syngene|ABCAPITAL:Aditya Birla Capital|POONAWALLA:Poonawalla Fincorp|LTF:L&T Finance|" +
+    "PNBHOUSING:PNB Housing Finance|IIFL:IIFL Finance|NBCC:NBCC|GMRAIRPORT:GMR Airports|JSWINFRA:JSW Infrastructure|WAAREEENER:Waaree Energies|" +
+    "PREMIERENE:Premier Energies|NTPCGREEN:NTPC Green Energy|HYUNDAI:Hyundai Motor India|BAJAJHFL:Bajaj Housing Finance|OLAELEC:Ola Electric|" +
+    "KALYANKJIL:Kalyan Jewellers").split("|").map(x => { const i = x.indexOf(":"); return [x.slice(0, i), x.slice(i + 1)]; });
+  // NSE F&O stock lot sizes, from NSE's fo_mktlots file (NSE update of 30 Nov 2026).
+  // "A/B" = A up to the Dec 2026 monthly expiry (29 Dec 2026), B from the Jan 2027 contracts. Update this list when NSE revises lots.
+  const LOTS_SWITCH = "2026-12-29";
+  const STOCK_LOTS = Object.fromEntries(("360ONE:500|ABB:125|ABCAPITAL:1550|ACUTAAS:150|ADANIENSOL:675|ADANIENT:309|ADANIGREEN:600|ADANIPORTS:475|ADANIPOWER:3550|ALKEM:125|" +
+    "AMBER:100|AMBUJACEM:1200/1350|ANANDRATHI:250|ANGELONE:2500|APARINDS:50|APLAPOLLO:350|APOLLOHOSP:125/75|ASHOKLEY:5000|" +
+    "ASIANPAINT:250|ASTRAL:425|ATHERENERG:375|AUBANK:500|AUROPHARMA:550|AXISBANK:625|BAJAJ-AUTO:75|BAJAJFINSV:300|BAJFINANCE:750|" +
+    "BANDHANBNK:3600|BANKBARODA:2925|BANKINDIA:5200|BDL:425|BEL:1425|BHARATFORG:500|BHARTIARTL:475|BHEL:2625/1250|BIOCON:2500|" +
+    "BLUESTARCO:325/350|BOSCHLTD:25/15|BPCL:1975|BRITANNIA:125|BSE:200|CAMS:825|CANBK:6750|CDSL:475|CGPOWER:850|CHOLAFIN:625/300|" +
+    "CIPLA:425|COALINDIA:1350|COCHINSHIP:400|COFORGE:475|COLPAL:275|CONCOR:1250|COROMANDEL:300|CROMPTON:2150/2325|CUB:2325|" +
+    "CUMMINSIND:100|DABUR:1250/1375|DATAPATTNS:125|DELHIVERY:2075|DIVISLAB:100|DIXON:50|DLF:950|DMART:150|DRREDDY:625|EICHERMOT:100|" +
+    "ENRIN:175|ETERNAL:2425|FEDERALBNK:2500|FORCEMOT:25/30|FORTIS:775|GAIL:3550|GLENMARK:375|GMRAIRPORT:6975|GODFRYPHLP:275|" +
+    "GODREJCP:500/600|GODREJPROP:325|GRASIM:250|GVT&D:125|HAL:150|HAVELLS:500|HCLTECH:400|HDFCAMC:300|HDFCBANK:650/750|HDFCLIFE:1100|" +
+    "HEROMOTOCO:150|HINDALCO:700|HINDPETRO:2025|HINDUNILVR:300|HINDZINC:1225|HYUNDAI:275|ICICIBANK:700|ICICIGI:325/350|" +
+    "ICICILIFE:925/1100|IDEA:71475/36125|IDFCFIRSTB:9275|INDHOTEL:1000|INDIANB:1000|INDIGO:150|INDUSINDBK:700|INDUSTOWER:1700|" +
+    "INFY:400/500|INOXWIND:6400|IOC:4875|IRFC:5425/6450|ITC:1725/1975|JINDALSTEL:625|JIOFIN:2350|JSWENERGY:1075|JSWSTEEL:675|" +
+    "JUBLFOOD:1250|KALYANKJIL:1350|KARURVYSYA:1550|KAYNES:150|KEI:175|KFINTECH:575|KOTAKBANK:2000|KPITTECH:775/975|LAURUSLABS:425|" +
+    "LICHSGFIN:1000|LICI:1400|LODHA:625|LT:175|LTF:2250|LTM:150|LUPIN:425|M&M:200|MAHABANK:6500|MANAPPURAM:3000|MANKIND:250|MARICO:1200|" +
+    "MARUTI:50|MAXHEALTH:525|MAZDOCK:225|MCX:225|MFSL:400|MOTHERSON:6150|MOTILALOFS:775|MPHASIS:275|MUTHOOTFIN:275|NAM-INDIA:625|" +
+    "NATIONALUM:1875|NAUKRI:550|NAVINFLUOR:75|NBCC:6500|NESTLEIND:500|NHPC:6950|NMDC:6750|NTPC:1500/1600|NYKAA:3125/1575|OBEROIRLTY:350|" +
+    "OFSS:50|OIL:1400|ONGC:2250|PAGEIND:20|PATANJALI:1075/1450|PAYTM:725/325|PERSISTENT:125|PETRONET:1900|PFC:1300/1525|PGEL:950|" +
+    "PHOENIXLTD:350|PIDILITIND:500|PIIND:175/225|PNB:8000|PNBHOUSING:650|POLICYBZR:350|POLYCAB:125/75|POWERGRID:1900|POWERINDIA:25|" +
+    "PREMIERENE:650|PRESTIGE:450|RADICO:150|RBLBANK:3175/1275|RECLTD:1575/1675|RELIANCE:500|RVNL:1925/2525|SAGILITY:12000|SAIL:4700|" +
+    "SBICARD:800|SBILIFE:375|SBIN:750|SHREECEM:25|SHRIRAMFIN:825|SIEMENS:175|SOLARINDS:25|SONACOMS:1225|SRF:200|SUNPHARMA:350|" +
+    "SUPREMEIND:175|SUZLON:12700|SWIGGY:1825/1925|SYRMA:325|TATACONSUM:550|TATAELXSI:125/175|TATAPOWER:1450|TATASTEEL:2750|TCS:225/250|" +
+    "TECHM:1200|TIINDIA:200|TITAN:175|TMPV:1600/1750|TORNTPHARM:125|TRENT:225|TVSMOTOR:175|UJJIVANSFB:8000|ULTRACEMCO:50|UNIONBANK:4425|" +
+    "UNITDSPR:400|UNOMINDA:550|UPL:1355|VBL:1275|VEDL:1150/1975|VMM:4850|VOLTAS:375/475|WAAREEENER:175/225|WIPRO:3000|YESBANK:31100|" +
+    "ZYDUSLIFE:450").split("|").map(x => { const i = x.lastIndexOf(":"), [d, j] = x.slice(i + 1).split("/"); return [x.slice(0, i), [Number(d), Number(j || d)]]; }));
+  Object.keys(STOCK_LOTS).forEach(s => { if (!STOCKS.some(x => x[0] === s)) STOCKS.push([s, "F&O stock"]); });
+  const stockLot = (s, date) => { const l = STOCK_LOTS[s]; return l ? ((date || todayStr()) > LOTS_SWITCH ? l[1] : l[0]) : 0; };
+  const lotFor = k => !k ? 0 : LOTS[k] ? Number(lotOf(k)) : stockLot(k, $("fDate").value);
+  const nameOf = s => (INDICES.find(x => x[0] === s) || STOCKS.find(x => x[0] === s) || [s, ""])[1];
+  // Best matches for typed letters: exact symbol, then symbol starts with, then a word of the name, then symbol contains.
+  function findU(q, withIdx) {
+    const Q = q.toUpperCase().replace(/\s+/g, ""), all = [...(withIdx ? INDICES : []), ...STOCKS];
+    if (all.some(x => x[0] === Q)) return [Q];
+    const score = ([s, n]) => s.startsWith(Q) ? 0 : n.toUpperCase().split(/[\s(]+/).some(w => w.startsWith(Q)) ? 1 : s.includes(Q) ? 2 : 9;
+    return all.map(x => [x[0], score(x)]).filter(x => x[1] < 9).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+  }
+  // Indices a strike can belong to; the index you traded last comes first.
+  function idxFor(n) {
+    const lastIdx = recent().filter(t => t.seg === "OPT").map(t => lotKey(t.sym)).filter(Boolean);
+    return INDICES.filter(x => n >= x[2] && n <= x[3]).map(x => x[0])
+      .sort((a, b) => (lastIdx.indexOf(a) < 0 ? 99 : lastIdx.indexOf(a)) - (lastIdx.indexOf(b) < 0 ? 99 : lastIdx.indexOf(b)));
+  }
+  let sugList = [];
+  function renderSug() {
+    const raw = $("fSym").value.toUpperCase().trim(), s = segVal("fSeg"), out = [];
+    if (raw && !editId && !/\s(CE|PE|FUT)$/.test(raw)) {
+      const n = (raw.match(/\d+(\.\d+)?/) || [])[0], L = raw.replace(/\d+(\.\d+)?/g, " ").replace(/\s+/g, " ").trim();
+      if (n && (s === "OPT" || !L)) {
+        (L ? findU(L, true) : idxFor(Number(n))).slice(0, 3)
+          .forEach(u => ["CE", "PE"].forEach(o => out.push({ sym: `${u} ${n} ${o}`, seg: "OPT", opt: o, sub: (o === "CE" ? "Call" : "Put") + (lotFor(u) ? ` · lot ${lotFor(u)}` : "") + ` · Exp ${shortDate(expiries(u, "OPT", $("fDate").value, 1)[0])}` })));
+      } else if (!n && L.replace(/[^A-Z&]/g, "").length >= 2) {
+        const us = findU(L, s !== "EQ").slice(0, 6);
+        if (s === "OPT") us.forEach(u => out.push({ sym: u + " ", seg: "OPT", sub: "now type the strike", partial: true }));
+        else if (s === "FUT") us.forEach(u => out.push({ sym: `${u} FUT`, seg: "FUT", sub: nameOf(u) + (lotFor(u) ? ` · lot ${lotFor(u)}` : "") }));
+        else us.forEach(u => out.push({ sym: u, seg: "EQ", sub: nameOf(u) }));
+      }
+    }
+    sugList = out.length === 1 && out[0].sym.trim() === raw ? [] : out; sugI = 0;
+    $("symSug").hidden = !sugList.length;
+    $("symSug").innerHTML = sugList.map((o, i) => `<button type="button" data-i="${i}"><span>${esc(o.sym.replace(/ (CE|PE)$/, ""))}${o.opt ? ` <span class="${o.opt.toLowerCase()}">${o.opt}</span>` : ""}</span><small>${esc(o.sub)}</small></button>`).join("");
+    markSug();
+  }
+  function pickSug(o, byKey) {
+    $("fSym").value = o.sym; seg("fSeg", o.seg); if (o.opt) seg("fOpt", o.opt); segUI(); renderLotChips(); renderSetupChips();
+    if (o.partial) { $("fSym").focus(); renderSug(); return; }
+    sugList = []; $("symSug").hidden = true;
+    if (byKey) nextFrom("sym"); else if (!$("lotChips").innerHTML) $("fQty").focus();
+  }
+  $("symSug").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const o = sugList[b.dataset.i]; if (o) pickSug(o);
+  });
+
+  // ---------- Keyboard: Enter moves to the next field ----------
+  // Symbol → CE/PE (or Intraday/Positional/Hold) → Buy/Sell → Qty → Entry → Exit → Stop loss → Charges → Setup → Notes → Save.
+  // On a choice: ←/→ changes it, Enter keeps it and moves on; letters pick and move on (C/P, B/S, I/P/H).
+  const ORDER = ["sym", "opt", "term", "fExp", "side", "fQty", "fEntry", "fExit", "fSL", "fTgt", "fCharges", "fSetup", "fNote", "save"];
+  const focusSeg = id => { const b = $(id).querySelector("button.on:not([hidden])") || $(id).querySelector("button:not([hidden])"); if (b) b.focus(); };
+  function nextFrom(step) {
+    let i = ORDER.indexOf(step) + 1;
+    while ((ORDER[i] === "opt" && $("optBox").hidden) || (ORDER[i] === "term" && $("termBox").hidden) || (ORDER[i] === "fExp" && ($("expBox").hidden || $("fExp").hidden))) i++;
+    const k = ORDER[i];
+    if (k === "opt") focusSeg("fOpt"); else if (k === "term") focusSeg("fTerm"); else if (k === "side") focusSeg("fSide");
+    else if (k === "save") { $("saveTrade").click(); if (!$("fSym").value) $("fSym").focus(); }
+    else { $(k).focus(); if ($(k).select) $(k).select(); }
+  }
+  const KEYS = { fOpt: { c: "CE", p: "PE" }, fSide: { b: "BUY", s: "SELL", l: "BUY" }, fTerm: { i: "INTRA", p: "POS", h: "HOLD", d: "HOLD" } };
+  [["fOpt", "opt"], ["fTerm", "term"], ["fSide", "side"]].forEach(([id, step]) => $(id).addEventListener("keydown", e => {
+    const bs = [...$(id).querySelectorAll("button:not([hidden])")], i = bs.indexOf(document.activeElement);
+    if (i < 0) return;
+    if (["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(e.key)) {
+      e.preventDefault(); const n = bs[(i + (e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : bs.length - 1)) % bs.length]; n.click(); n.focus();
+    } else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); bs[i].click(); nextFrom(step); }
+    else { const v = KEYS[id][e.key.toLowerCase()], b = v && bs.find(x => x.dataset.v === v); if (b) { e.preventDefault(); b.click(); nextFrom(step); } }
+  }));
+  let sugI = 0;
+  const markSug = () => $("symSug").querySelectorAll("button").forEach((b, i) => b.classList.toggle("hi", i === sugI));
+  $("fSym").addEventListener("keydown", e => {
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && sugList.length) {
+      e.preventDefault(); sugI = (sugI + (e.key === "ArrowDown" ? 1 : sugList.length - 1)) % sugList.length; markSug();
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (sugList.length) pickSug(sugList[Math.min(sugI, sugList.length - 1)], true); else if ($("fSym").value.trim()) nextFrom("sym");
+    } else if (e.key === "Escape") { sugList = []; $("symSug").hidden = true; }
+  });
+  // Quantity also takes lots: "2L" = 2 lots of the symbol's lot size.
+  function expandLots() {
+    const m = $("fQty").value.match(/^\s*(\d+(?:\.\d+)?)\s*l(?:ots?)?\s*$/i), lot = lotFor(lotKey($("fSym").value));
+    if (m && lot) { $("fQty").value = Number(m[1]) * lot; renderLotChips(); }
+  }
+  $("fQty").addEventListener("change", expandLots);
+  ["fExp", "fQty", "fEntry", "fExit", "fSL", "fTgt", "fCharges", "fSetup"].forEach(id => $(id).addEventListener("keydown", e => {
+    if (e.key !== "Enter") return;
+    e.preventDefault(); if (id === "fQty") expandLots(); nextFrom(id);
+  }));
+  $("fNote").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); nextFrom("fNote"); } });
+  function setKind(t) { seg("fOpt", optOf(t) || "CE"); seg("fTerm", t.term || "INTRA"); segUI(); }
+  $("fQty").addEventListener("input", renderLotChips);
+  $("fDate").addEventListener("change", () => { renderLotChips(); renderExp(); });
+  $("fSeg").addEventListener("click", renderLotChips);
+  function renderSetupChips() {
+    const cur = $("fSetup").value.trim(), list = [...new Set([...recent().map(t => t.setup).filter(Boolean), ...SETUPS])].slice(0, 8);
+    $("setupChips").innerHTML = list.map(s => chip(s, s, s === cur)).join("");
+  }
+  onChip("setupChips", v => { $("fSetup").value = $("fSetup").value.trim() === v ? "" : v; renderSetupChips(); });
+  $("fSetup").addEventListener("input", renderSetupChips);
+  // Fill the form from an earlier trade: symbol, segment, side, quantity and setup. Prices stay blank.
+  function fillFrom(t) {
+    $("fSym").value = t.sym; seg("fSeg", t.seg); seg("fSide", t.side); setKind(t); $("fQty").value = t.qty; $("fSetup").value = t.setup || "";
+    renderQuick(); hint("formHint", `${t.sym} filled in. Now enter the entry price.`); $("fEntry").focus();
+  }
+  function renderQuick() {
+    const r = recent(), last = r[0], bySym = new Map();
+    r.forEach(t => { if (!bySym.has(t.sym)) bySym.set(t.sym, t); });
+    $("repeatBtn").hidden = !last || !!editId;
+    if (last) $("repeatBtn").textContent = `↻ Repeat last trade: ${last.sym} · ${last.side === "BUY" ? "Buy" : "Sell"}${last.seg !== "OPT" && TERM[last.term] ? " · " + TERM[last.term] : ""} · Qty ${fmt(last.qty)}`;
+    const cur = $("fSym").value.trim().toUpperCase();
+    $("symChips").innerHTML = bySym.size ? `<span class="chiplbl">Recent:</span>` + [...bySym.keys()].slice(0, 6).map(s => chip(s, s, s === cur)).join("") : "";
+    renderSetupChips(); renderLotChips(); renderSug();
+  }
+  $("repeatBtn").onclick = () => { const t = recent()[0]; if (t) fillFrom(t); };
+  onChip("symChips", v => { const t = recent().find(x => x.sym === v); if (t) fillFrom(t); });
+  // Close an open trade in one tap: only the exit price is asked.
+  // Close an open trade: at the stop loss, at the target (1 tap), or at a price you type.
+  function closeTrade(id, price, why) {
+    const all = load(), t = all.find(x => x.id === id); if (!t) return;
+    let x = price;
+    if (x === undefined) {
+      const v = prompt(`Exit price for ${t.sym} (entry ₹${fmt(t.entry)})`); if (v === null) return;
+      x = Number(v.replace(/[,₹\s]/g, ""));
+      if (v.trim() === "" || isNaN(x) || x < 0) return toast("Please enter a valid exit price");
+    }
+    t.exit = x;
+    if (t.autoChg || !t.charges) { t.autoChg = true; t.charges = estCharges(t); }
+    save(all); toast(`${why ? why + ": " : ""}closed ${t.sym}. P&L ${rs(pnl(t))}`);
+    renderToday(); if (!$("p-list").hidden) renderList();
+  }
+  const closeBtns = t => (t.sl ? `<button type="button" data-c="sl" class="cb sl">SL hit ₹${fmt(t.sl)}</button>` : "") +
+    (t.tgt ? `<button type="button" data-c="tgt" class="cb tg">Target hit ₹${fmt(t.tgt)}</button>` : "") +
+    `<button type="button" data-c="x" class="cb">Exit…</button>`;
+  function wireClose(el, t) {
+    el.querySelectorAll("[data-c]").forEach(b => b.onclick = () => {
+      const c = b.dataset.c;
+      if (c === "sl") closeTrade(t.id, t.sl, "SL hit"); else if (c === "tgt") closeTrade(t.id, t.tgt, "Target hit"); else closeTrade(t.id);
+    });
+  }
+  function renderOpen() {
+    const open = recent().filter(t => !isClosed(t));
+    $("openCard").hidden = !open.length;
+    $("openList").innerHTML = "";
+    open.forEach(t => {
+      const d = document.createElement("div"); d.className = "otr";
+      d.innerHTML = `<div><b style="color:var(--navy)">${esc(t.sym)}</b> <span class="tag ${t.side === "BUY" ? "b" : "s"}">${t.side === "BUY" ? "Buy" : "Sell"}</span>${t.seg !== "OPT" && kindOf(t) ? `<span class="tag">${esc(kindOf(t))}</span>` : ""}<div class="t2">${t.date} · Qty ${fmt(t.qty)} @ ₹${fmt(t.entry)}${t.exp ? ` · Exp ${shortDate(t.exp)}` : ""}</div><div class="cbs">${closeBtns(t)}</div></div>`;
+      wireClose(d, t);
+      $("openList").append(d);
+    });
   }
   $("cancelEdit").onclick = () => { resetForm(); hint("formHint", ""); };
   $("saveTrade").onclick = () => {
     const t = { id: editId || Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
       date: $("fDate").value || todayStr(), sym: $("fSym").value.trim().toUpperCase(), seg: segVal("fSeg"), side: segVal("fSide"),
-      qty: num("fQty"), entry: num("fEntry"), exit: num("fExit"), sl: num("fSL"), charges: num("fCharges") || 0,
+      qty: num("fQty"), entry: num("fEntry"), exit: num("fExit"), sl: num("fSL"), tgt: num("fTgt"), charges: num("fCharges") || 0,
       setup: $("fSetup").value.trim(), mood: $("fMood").value, note: $("fNote").value.trim() };
+    t.opt = t.seg === "OPT" ? segVal("fOpt") : "";
+    t.term = t.seg === "OPT" ? "" : segVal("fTerm");
+    if (t.sym && t.opt && !/(CE|PE)$/.test(t.sym)) t.sym += " " + t.opt;
+    t.exp = t.seg === "EQ" ? "" : $("fExp").value;
+    // Blank charges box = charges worked out by themselves (again whenever the trade is closed or edited).
+    t.autoChg = $("fCharges").value.trim() === "";
+    if (t.autoChg) t.charges = estCharges(t);
     const miss = [];
-    if (!t.sym) miss.push("symbol"); if (!t.qty) miss.push("quantity"); if (t.entry === null) miss.push("entry");
+    if (!t.sym) miss.push("symbol"); if (!t.qty) miss.push("quantity"); if (t.entry === null) miss.push("entry price");
     if (miss.length) return hint("formHint", "Please fill in: " + miss.join(", "), "err");
-    if ([t.qty, t.entry, t.exit, t.sl, t.charges].some(v => v !== null && (isNaN(v) || v < 0))) return hint("formHint", "Please enter valid numbers only.", "err");
+    if ([t.qty, t.entry, t.exit, t.sl, t.tgt, t.charges].some(v => v !== null && (isNaN(v) || v < 0))) return hint("formHint", "Please enter valid numbers only.", "err");
     const all = load(), i = all.findIndex(x => x.id === t.id);
     if (i >= 0) all[i] = t; else all.push(t);
     save(all);
     const was = !!editId; resetForm();
-    hint("formHint", isClosed(t) ? `✓ Saved. P&L on this trade: ${rs(pnl(t))}` : "✓ Saved as an open trade. Add the exit price later.", "ok");
+    hint("formHint", isClosed(t) ? `✓ Saved. P&L on this trade: ${rs(pnl(t))}${t.charges ? ` (after ${rs(t.charges)} charges)` : ""}` : "✓ Saved as an open trade. Add the exit price later.", "ok");
     renderSetups(); renderToday();
     if (was) showTab("list");
   };
@@ -505,9 +901,10 @@
     const t = load().find(x => x.id === id); if (!t) return;
     showTab("add"); editId = id;
     $("formTitle").textContent = "Edit trade"; $("cancelEdit").hidden = false; $("saveTrade").textContent = "Update trade";
-    $("fDate").value = t.date; $("fSym").value = t.sym; seg("fSeg", t.seg); seg("fSide", t.side);
+    $("fDate").value = t.date; $("fSym").value = t.sym; seg("fSeg", t.seg); seg("fSide", t.side); setKind(t);
     $("fQty").value = t.qty; $("fEntry").value = t.entry; $("fExit").value = t.exit ?? ""; $("fSL").value = t.sl ?? "";
-    $("fCharges").value = t.charges || ""; $("fSetup").value = t.setup || ""; $("fMood").value = t.mood || ""; $("fNote").value = t.note || "";
+    $("fCharges").value = t.autoChg ? "" : t.charges || ""; $("fTgt").value = t.tgt ?? ""; $("fExp").value = t.exp || ""; expManual = !!t.exp; renderExp(); renderChg(); $("fSetup").value = t.setup || ""; setMood(t.mood); $("fNote").value = t.note || "";
+    renderQuick();
     hint("formHint", ""); window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function delTrade(id) {
@@ -537,6 +934,7 @@
   function renderToday() {
     const s = summary(load().filter(t => t.date === todayStr()));
     $("todayStats").innerHTML = statBox("Today's P&L", rs(s.net), cls(s.net)) + statBox("Trades", s.n + (s.open ? ` (+${s.open} open)` : "")) + statBox("Win rate", s.n ? Math.round(s.wr) + "%" : "—");
+    renderOpen();
   }
 
   // ---------- List ----------
@@ -550,11 +948,13 @@
     for (const t of ts) {
       const d = document.createElement("div"); d.className = "trade";
       const p = pnl(t), r = rMult(t);
-      d.innerHTML = `<div><div class="t1">${esc(t.sym)} <span class="tag ${t.side === "BUY" ? "b" : "s"}">${t.side === "BUY" ? "Buy" : "Sell"}</span>${t.setup ? `<span class="tag">${esc(t.setup)}</span>` : ""}${t.mood ? `<span class="tag">${esc(t.mood)}</span>` : ""}</div>
-        <div class="t2">${t.date} · Qty ${fmt(t.qty)} · ${fmt(t.entry)} → ${isClosed(t) ? fmt(t.exit) : "open"}${r !== null ? ` · ${r >= 0 ? "+" : ""}${r.toFixed(1)}R` : ""}</div>
+      d.innerHTML = `<div><div class="t1">${esc(t.sym)} <span class="tag ${t.side === "BUY" ? "b" : "s"}">${t.side === "BUY" ? "Buy" : "Sell"}</span>${t.seg !== "OPT" ? `<span class="tag">${esc(typeName(t))}</span>` : ""}${t.setup ? `<span class="tag">${esc(t.setup)}</span>` : ""}${t.mood ? `<span class="tag">${esc(t.mood)}</span>` : ""}</div>
+        <div class="t2">${t.date} · Qty ${fmt(t.qty)} · ${fmt(t.entry)} → ${isClosed(t) ? fmt(t.exit) : "open"}${r !== null ? ` · ${r >= 0 ? "+" : ""}${r.toFixed(1)}R` : ""}${t.exp ? ` · Exp ${shortDate(t.exp)}` : ""}</div>
+        ${t.sl || t.tgt || t.charges ? `<div class="t2">${t.sl ? `SL ₹${fmt(t.sl)}` : ""}${t.sl && t.tgt ? " · " : ""}${t.tgt ? `Target ₹${fmt(t.tgt)}` : ""}${t.charges ? `${t.sl || t.tgt ? " · " : ""}Charges ${rs(t.charges)}${t.autoChg ? " (auto)" : ""}` : ""}</div>` : ""}
         ${t.note ? `<div class="t2">📝 ${esc(t.note)}</div>` : ""}</div>
         <div class="pl ${cls(p)}">${isClosed(t) ? rs(p) : "Open"}</div>
-        <div class="acts"><button data-a="e">Edit</button><button data-a="d">Delete</button></div>`;
+        <div class="acts">${isClosed(t) ? "" : closeBtns(t)}<button data-a="e">Edit</button><button data-a="d">Delete</button></div>`;
+      if (!isClosed(t)) wireClose(d, t);
       d.querySelector('[data-a="e"]').onclick = () => editTrade(t.id);
       d.querySelector('[data-a="d"]').onclick = () => delTrade(t.id);
       $("tradeList").append(d);
@@ -578,7 +978,7 @@
       statBox("Profit factor", s.pf === Infinity ? "∞" : s.pf.toFixed(2)) +
       statBox("Avg per trade", rs(s.exp), cls(s.exp)) + statBox("Max drawdown", rs(-s.dd), s.dd ? "neg" : "") +
       statBox("Avg R", s.avgR === null ? "—" : (s.avgR >= 0 ? "+" : "") + s.avgR.toFixed(2) + "R", s.avgR === null ? "" : cls(s.avgR));
-    renderCurve(ts); renderCal(); renderGroup(ts, "setup", "bySetup", "No setup"); renderGroup(ts, "mood", "byMood", "Not recorded");
+    renderCurve(ts); renderCal(); renderGroup(ts, typeName, "byType", "", "Type"); renderGroup(ts, t => t.setup, "bySetup", "No setup", "Setup"); renderGroup(ts, t => t.mood, "byMood", "Not recorded", "Mindset");
     renderInsights(ts, s);
   }
   $("sRange").addEventListener("change", renderStats);
@@ -615,11 +1015,11 @@
   const shiftMonth = n => { const [Y, M] = calMonth.split("-").map(Number), d = new Date(Y, M - 1 + n, 1); calMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; renderCal(); };
   $("mPrev").onclick = () => shiftMonth(-1); $("mNext").onclick = () => shiftMonth(1);
 
-  function renderGroup(ts, key, box, none) {
+  function renderGroup(ts, keyFn, box, none, head) {
     const g = {};
-    ts.filter(isClosed).forEach(t => { const k = t[key] || none; (g[k] = g[k] || []).push(t); });
+    ts.filter(isClosed).forEach(t => { const k = keyFn(t) || none; (g[k] = g[k] || []).push(t); });
     const rows = Object.entries(g).map(([k, a]) => [k, summary(a)]).sort((a, b) => b[1].net - a[1].net);
-    $(box).innerHTML = rows.length ? `<table><tr><th>${key === "setup" ? "Setup" : "Mindset"}</th><th>Trades</th><th>Win %</th><th>Net</th></tr>` +
+    $(box).innerHTML = rows.length ? `<table><tr><th>${head}</th><th>Trades</th><th>Win %</th><th>Net</th></tr>` +
       rows.map(([k, s]) => `<tr><td>${esc(k)}</td><td>${s.n}</td><td>${Math.round(s.wr)}%</td><td class="${cls(s.net)}">${rs(s.net)}</td></tr>`).join("") + "</table>"
       : '<div class="rules">No data yet.</div>';
   }
@@ -643,13 +1043,14 @@
   // ---------- Calculators ----------
   // Exchange lot sizes change; these are starting values the user can edit (remembered).
   // NSE lots revised from the Jan 2026 contracts; BSE SENSEX 20, BANKEX 30. Bump LOTS_VER when you change them.
-  const LOTS = { NIFTY: 65, BANKNIFTY: 30, FINNIFTY: 60, MIDCPNIFTY: 120, SENSEX: 20, BANKEX: 30, "Stock / other": 1 };
+  const LOTS = { NIFTY: 65, BANKNIFTY: 30, FINNIFTY: 60, MIDCPNIFTY: 120, NIFTYNXT50: 25, SENSEX: 20, BANKEX: 30, "Stock / other": 1 };
   const LOTS_VER = 2;
   { const s = getSet(); if (s.lotsVer !== LOTS_VER) { s.lots = {}; s.lotsVer = LOTS_VER; putSet(s); } }
-  const lotOf = k => getSet().lots[k] ?? LOTS[k];
+  const lotOf = k => getSet().lots[k] ?? LOTS[k] ?? (stockLot(k) || 1);
   // Both calculators: pick an index, the lot size fills in; an edited lot size is remembered for that index.
   [["cIdx", "cLot"], ["rIdx", "rLot"], ["oIdx", "oLotSize"]].forEach(([sel, inp]) => {
-    Object.keys(LOTS).forEach(k => $(sel).insertAdjacentHTML("beforeend", `<option>${k}</option>`));
+    $(sel).insertAdjacentHTML("beforeend", `<optgroup label="Index">${Object.keys(LOTS).filter(k => k !== "Stock / other").map(k => `<option>${k}</option>`).join("")}</optgroup>` +
+      `<optgroup label="F&amp;O stocks">${Object.keys(STOCK_LOTS).sort().map(k => `<option>${esc(k)}</option>`).join("")}</optgroup><option>Stock / other</option>`);
     $(sel).addEventListener("change", () => { $(inp).value = lotOf($(sel).value); const s = getSet(); s[sel] = $(sel).value; putSet(s); calc(); });
     $(inp).addEventListener("change", () => { const s = getSet(); s.lots[$(sel).value] = Number($(inp).value) || 1; putSet(s); });
   });
@@ -672,7 +1073,7 @@
         ? `Quantity: <b>${fmt(qty)}</b>${lot > 1 ? ` (${fmt(qty / lot)} lot${qty / lot > 1 ? "s" : ""})` : ""}<br>Loss if stop is hit: <span class="neg">${rs(-qty * per)}</span> (${fmt(qty * per / cap * 100)}% of capital)<br>Capital required: ${rs(qty * e)}` + warn.map(note).join("")
         : byCap < lot ? note(`❌ Not enough capital for 1 lot. 1 lot needs ${rs(lot * e)}.`)
         : note(`❌ Even 1 lot exceeds this risk. Risk on 1 lot: ${rs(lot * per)} = ${fmt(lot * per / cap * 100)}% of capital. Use a tighter stop or skip the trade.`);
-    } else $("cOut").textContent = "Enter capital, entry and stop loss.";
+    } else $("cOut").textContent = "Enter capital, risk %, entry and stop loss.";
     const re = num("rEntry"), rsl = num("rSL"), rt = num("rTgt");
     if (re !== null && rsl !== null && rt !== null && re !== rsl) {
       const r = Math.abs(rt - re) / Math.abs(re - rsl), be = 100 / (1 + r), wrong = (rt > re) !== (re > rsl);
@@ -745,7 +1146,8 @@
   document.querySelectorAll(".cin").forEach(el => el.addEventListener("input", calc));
 
   // ---------- Backup ----------
-  const COLS = ["date", "sym", "seg", "side", "qty", "entry", "exit", "sl", "charges", "setup", "mood", "note"];
+  // opt / term were added later: backups without them still restore.
+  const BASE_COLS = ["date", "sym", "seg", "side", "qty", "entry", "exit", "sl", "charges", "setup", "mood", "note"], COLS = [...BASE_COLS, "opt", "term", "tgt", "exp", "autoChg"];
   const csvCell = v => { const s = String(v ?? ""); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   $("exportCsv").onclick = () => {
     const rows = [COLS.join(","), ...load().map(t => COLS.map(k => csvCell(t[k])).join(","))];
@@ -769,13 +1171,15 @@
   $("importCsv").onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     const rows = parseCsv((await f.text()).replace(/^﻿/, "")); const head = rows.shift() || [];
-    if (COLS.some(c => !head.includes(c))) return hint("setHint", "This doesn't look like a backup file from this app.", "err");
+    if (BASE_COLS.some(c => !head.includes(c))) return hint("setHint", "This doesn't look like a backup file from this app.", "err");
     const all = load(), seen = new Set(all.map(t => [t.date, t.sym, t.qty, t.entry, t.exit].join("|"))); let added = 0;
     for (const r of rows) {
       const o = {}; head.forEach((h, i) => o[h] = r[i] ?? "");
       const t = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), date: o.date, sym: o.sym, seg: o.seg || "OPT", side: o.side === "SELL" ? "SELL" : "BUY",
         qty: Number(o.qty), entry: Number(o.entry), exit: o.exit === "" ? null : Number(o.exit), sl: o.sl === "" ? null : Number(o.sl),
-        charges: Number(o.charges) || 0, setup: o.setup, mood: OLD_MOOD[o.mood] || o.mood, note: o.note };
+        charges: Number(o.charges) || 0, setup: o.setup, mood: OLD_MOOD[o.mood] || o.mood, note: o.note,
+        opt: /^(CE|PE)$/.test(o.opt) ? o.opt : "", term: TERM[o.term] ? o.term : "",
+        tgt: o.tgt ? Number(o.tgt) : null, exp: /^\d{4}-\d\d-\d\d$/.test(o.exp || "") ? o.exp : "", autoChg: o.autoChg === "true" };
       if (!t.date || !t.sym || !t.qty || isNaN(t.entry)) continue;
       const k = [t.date, t.sym, t.qty, t.entry, t.exit].join("|"); if (seen.has(k)) continue;
       seen.add(k); all.push(t); added++;
@@ -789,10 +1193,12 @@
     save([]); renderToday(); renderSetups(); hint("setHint", "All data deleted.", "ok");
   };
 
+  $("setBrk").addEventListener("input", () => { const s = getSet(); s.brk = $("setBrk").value === "" ? 20 : Number($("setBrk").value) || 0; putSet(s); renderChg(); });
   // ---------- Start ----------
-  resetForm(); renderSetups(); renderToday();
-  const st = getSet(); if (st.cap) { $("cCap").value = st.cap; $("oCap").value = st.cap; }
-  [["cIdx", "cLot"], ["rIdx", "rLot"], ["oIdx", "oLotSize"]].forEach(([sel, inp]) => { $(sel).value = LOTS[st[sel]] ? st[sel] : "NIFTY"; $(inp).value = lotOf($(sel).value); });
+  resetForm(); segUI(); renderSetups(); renderToday();
+  $("setBrk").value = getSet().brk ?? 20;
+  const st = getSet();
+  [["cIdx", "cLot"], ["rIdx", "rLot"], ["oIdx", "oLotSize"]].forEach(([sel, inp]) => { $(sel).value = LOTS[st[sel]] || STOCK_LOTS[st[sel]] ? st[sel] : "NIFTY"; $(inp).value = lotOf($(sel).value); });
   calc();
   render(location.hash.slice(1) || "home");
   recheckAccess();
