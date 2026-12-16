@@ -201,6 +201,11 @@
     <div class="card">
       <h2>Risk : reward</h2>
       <div class="row3">
+        <div><label for="rIdx">Index / instrument</label><select id="rIdx" class="cin"></select></div>
+        <div><label for="rLot">Lot size</label><input id="rLot" class="cin" inputmode="numeric" value="65"></div>
+        <div><label for="rLots">Number of lots</label><input id="rLots" class="cin" inputmode="numeric" value="1"></div>
+      </div>
+      <div class="row3">
         <div><label for="rEntry">Entry ₹</label><input id="rEntry" class="cin" inputmode="decimal" placeholder="120"></div>
         <div><label for="rSL">Stop loss ₹</label><input id="rSL" class="cin" inputmode="decimal" placeholder="90"></div>
         <div><label for="rTgt">Target ₹</label><input id="rTgt" class="cin" inputmode="decimal" placeholder="180"></div>
@@ -467,7 +472,7 @@
   { const s = getSet(); if (s.lotsVer !== LOTS_VER) { s.lots = {}; s.lotsVer = LOTS_VER; putSet(s); } }
   const lotOf = k => getSet().lots[k] ?? LOTS[k];
   // Both calculators: pick an index, the lot size fills in; an edited lot size is remembered for that index.
-  [["cIdx", "cLot"], ["oIdx", "oLotSize"]].forEach(([sel, inp]) => {
+  [["cIdx", "cLot"], ["rIdx", "rLot"], ["oIdx", "oLotSize"]].forEach(([sel, inp]) => {
     Object.keys(LOTS).forEach(k => $(sel).insertAdjacentHTML("beforeend", `<option>${k}</option>`));
     $(sel).addEventListener("change", () => { $(inp).value = lotOf($(sel).value); const s = getSet(); s[sel] = $(sel).value; putSet(s); calc(); });
     $(inp).addEventListener("change", () => { const s = getSet(); s.lots[$(sel).value] = Number($(inp).value) || 1; putSet(s); });
@@ -477,16 +482,22 @@
   function calc() {
     const cap = num("cCap"), risk = num("cRisk"), e = num("cEntry"), sl = num("cSL"), lot = num("cLot") || 1;
     if (cap && risk && e !== null && sl !== null && e !== sl) {
-      const riskRs = cap * risk / 100, per = Math.abs(e - sl), qty = Math.floor(riskRs / per / lot) * lot;
+      const riskRs = cap * risk / 100, per = Math.abs(e - sl), byRisk = Math.floor(riskRs / per / lot) * lot;
+      const byCap = Math.floor(cap / e / lot) * lot, qty = Math.min(byRisk, byCap), capped = byCap < byRisk;
+      const warn = [];
+      if (risk > 2) warn.push(`⚠️ ${fmt(risk)}% risk per trade is high. Many traders keep it at 1–2%, so a losing streak does not wipe out the account.`);
+      if (capped && qty > 0) warn.push(`ℹ️ Quantity limited by your capital: ${fmt(qty)} × ${rs(e)} fits within ${rs(cap)}.`);
+      else if (qty > 0 && qty * e > cap * .5) warn.push(`⚠️ This trade uses ${fmt(qty * e / cap * 100)}% of your capital.`);
       $("cOut").innerHTML = qty > 0
-        ? `Quantity: <b>${fmt(qty)}</b>${lot > 1 ? ` (${fmt(qty / lot)} lot${qty / lot > 1 ? "s" : ""})` : ""}<br>Loss if stop is hit: <span class="neg">${rs(-qty * per)}</span> (${fmt(qty * per / cap * 100)}% of capital)<br>Capital required: ${rs(qty * e)}`
+        ? `Quantity: <b>${fmt(qty)}</b>${lot > 1 ? ` (${fmt(qty / lot)} lot${qty / lot > 1 ? "s" : ""})` : ""}<br>Loss if stop is hit: <span class="neg">${rs(-qty * per)}</span> (${fmt(qty * per / cap * 100)}% of capital)<br>Capital required: ${rs(qty * e)}` + warn.map(w => `<br><small>${w}</small>`).join("")
+        : byCap < lot ? `<span class="neg">Not enough capital for 1 lot.</span> 1 lot needs ${rs(lot * e)}.`
         : `<span class="neg">Even 1 lot exceeds this risk.</span> Risk on 1 lot: ${rs(lot * per)} = ${fmt(lot * per / cap * 100)}% of capital. Use a tighter stop or skip the trade.`;
     } else $("cOut").textContent = "Enter capital, entry and stop loss.";
     const re = num("rEntry"), rsl = num("rSL"), rt = num("rTgt");
     if (re !== null && rsl !== null && rt !== null && re !== rsl) {
       const r = Math.abs(rt - re) / Math.abs(re - rsl), be = 100 / (1 + r), wrong = (rt > re) !== (re > rsl);
       $("rOut").innerHTML = wrong ? '<span class="neg">Target and stop loss must be on opposite sides of the entry.</span>'
-        : `Risk : reward = <b>1 : ${r.toFixed(2)}</b><br>To break even you need to win at least <b>${be.toFixed(0)}%</b> of trades.<br>${r >= 2 ? "✅ Good setup" : r >= 1 ? "⚠️ Acceptable" : "❌ Risk is higher than the reward"}`;
+        : `Risk : reward = <b>1 : ${r.toFixed(2)}</b><br>${(() => { const q = (num("rLots") || 1) * (num("rLot") || 1); return `On ${fmt(q)} qty: risk <span class="neg">${rs(-q * Math.abs(re - rsl))}</span> · reward <span class="pos">${rs(q * Math.abs(rt - re))}</span>`; })()}<br>To break even you need to win at least <b>${be.toFixed(0)}%</b> of trades.<br>${r >= 2 ? "✅ Good setup" : r >= 1 ? "⚠️ Acceptable" : "❌ Risk is higher than the reward"}`;
     } else $("rOut").textContent = "Enter entry, stop loss and target.";
     const ob = num("oBuy"), ot = num("oTgt"), os = num("oSL"), lots = num("oLots") || 1, ls = num("oLotSize") || 1, q = lots * ls;
     if (ob !== null) {
@@ -551,8 +562,8 @@
   // ---------- Start ----------
   resetForm(); renderSetups(); renderToday();
   const st = getSet(); if (st.cap) $("cCap").value = st.cap;
-  ["cIdx", "oIdx"].forEach(sel => { const k = LOTS[st[sel]] ? st[sel] : "NIFTY"; $(sel).value = k; });
-  $("cLot").value = lotOf($("cIdx").value); $("oLotSize").value = lotOf($("oIdx").value); calc();
+  [["cIdx", "cLot"], ["rIdx", "rLot"], ["oIdx", "oLotSize"]].forEach(([sel, inp]) => { $(sel).value = LOTS[st[sel]] ? st[sel] : "NIFTY"; $(inp).value = lotOf($(sel).value); });
+  calc();
   const TABS = ["add", "list", "stats", "calc"], hashTab = location.hash.slice(1), lastTab = localStorage.getItem("tj_tab");
   if (TABS.includes(hashTab)) showTab(hashTab); else if (TABS.includes(lastTab)) showTab(lastTab);
   window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (TABS.includes(h)) showTab(h); });
