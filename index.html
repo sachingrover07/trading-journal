@@ -187,10 +187,13 @@
         <div><label for="cCap">Capital ₹</label><input id="cCap" class="cin" inputmode="decimal" placeholder="100000"></div>
         <div><label for="cRisk">Risk per trade %</label><input id="cRisk" class="cin" inputmode="decimal" value="1"></div>
       </div>
-      <div class="row3">
+      <div class="row">
+        <div><label for="cIdx">Index / instrument</label><select id="cIdx" class="cin"></select></div>
+        <div><label for="cLot">Lot size</label><input id="cLot" class="cin" inputmode="numeric" value="65"></div>
+      </div>
+      <div class="row">
         <div><label for="cEntry">Entry ₹</label><input id="cEntry" class="cin" inputmode="decimal" placeholder="120"></div>
         <div><label for="cSL">Stop loss ₹</label><input id="cSL" class="cin" inputmode="decimal" placeholder="90"></div>
-        <div><label for="cLot">Lot size</label><input id="cLot" class="cin" inputmode="decimal" value="1"></div>
       </div>
       <div class="result" id="cOut">Enter capital, entry and stop loss.</div>
     </div>
@@ -462,10 +465,13 @@
   const LOTS = { NIFTY: 65, BANKNIFTY: 30, FINNIFTY: 60, MIDCPNIFTY: 120, SENSEX: 20, BANKEX: 30, "Stock / other": 1 };
   const LOTS_VER = 2;
   { const s = getSet(); if (s.lotsVer !== LOTS_VER) { s.lots = {}; s.lotsVer = LOTS_VER; putSet(s); } }
-  Object.keys(LOTS).forEach(k => $("oIdx").insertAdjacentHTML("beforeend", `<option>${k}</option>`));
   const lotOf = k => getSet().lots[k] ?? LOTS[k];
-  $("oIdx").addEventListener("change", () => { $("oLotSize").value = lotOf($("oIdx").value); calc(); });
-  $("oLotSize").addEventListener("change", () => { const s = getSet(); s.lots[$("oIdx").value] = Number($("oLotSize").value) || 1; putSet(s); });
+  // Both calculators: pick an index, the lot size fills in; an edited lot size is remembered for that index.
+  [["cIdx", "cLot"], ["oIdx", "oLotSize"]].forEach(([sel, inp]) => {
+    Object.keys(LOTS).forEach(k => $(sel).insertAdjacentHTML("beforeend", `<option>${k}</option>`));
+    $(sel).addEventListener("change", () => { $(inp).value = lotOf($(sel).value); const s = getSet(); s[sel] = $(sel).value; putSet(s); calc(); });
+    $(inp).addEventListener("change", () => { const s = getSet(); s.lots[$(sel).value] = Number($(inp).value) || 1; putSet(s); });
+  });
   $("cCap").addEventListener("change", () => { const s = getSet(); s.cap = $("cCap").value; putSet(s); });
 
   function calc() {
@@ -545,7 +551,8 @@
   // ---------- Start ----------
   resetForm(); renderSetups(); renderToday();
   const st = getSet(); if (st.cap) $("cCap").value = st.cap;
-  $("oIdx").value = "NIFTY"; $("oLotSize").value = lotOf("NIFTY"); calc();
+  ["cIdx", "oIdx"].forEach(sel => { const k = LOTS[st[sel]] ? st[sel] : "NIFTY"; $(sel).value = k; });
+  $("cLot").value = lotOf($("cIdx").value); $("oLotSize").value = lotOf($("oIdx").value); calc();
   const TABS = ["add", "list", "stats", "calc"], hashTab = location.hash.slice(1), lastTab = localStorage.getItem("tj_tab");
   if (TABS.includes(hashTab)) showTab(hashTab); else if (TABS.includes(lastTab)) showTab(lastTab);
   window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (TABS.includes(h)) showTab(h); });
