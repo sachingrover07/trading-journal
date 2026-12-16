@@ -74,6 +74,11 @@
   .result { background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-top:12px; line-height:1.75; color:var(--body); }
   .result b { font-size:18px; color:var(--ink); }
   .rules { font-size:13px; color:var(--muted); line-height:1.55; }
+  .note { margin-top:8px; padding:9px 12px; border-radius:9px; font-size:15px; font-weight:600; line-height:1.45; border:1px solid; }
+  .note.bad { background:#fef2f2; border-color:#fecaca; color:#b91c1c; }
+  .note.mid { background:#fffbeb; border-color:#fde68a; color:#92400e; }
+  .note.info { background:#eff6ff; border-color:#bfdbfe; color:#1e40af; }
+  .note.good { background:#f0fdf4; border-color:#bbf7d0; color:#166534; }
   svg text { fill:var(--muted); font-size:10px; }
   details.card summary { cursor:pointer; font-weight:600; color:var(--navy); }
   [hidden] { display:none !important; }
@@ -255,8 +260,8 @@
       </div>
       <div class="row3">
         <div><label for="oBuy">Buy price ₹</label><input id="oBuy" class="cin" inputmode="decimal" placeholder="120"></div>
-        <div><label for="oTgt">Target ₹</label><input id="oTgt" class="cin" inputmode="decimal" placeholder="180"></div>
         <div><label for="oSL">Stop loss ₹</label><input id="oSL" class="cin" inputmode="decimal" placeholder="90"></div>
+        <div><label for="oTgt">Target ₹</label><input id="oTgt" class="cin" inputmode="decimal" placeholder="180"></div>
       </div>
       <label for="oCap">Your capital ₹ (optional, for risk warnings)</label>
       <input id="oCap" class="cin" inputmode="decimal" placeholder="100000">
@@ -307,6 +312,8 @@
   const fmt = n => (Math.round(n * 100) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 });
   const rs = n => (n < 0 ? "−₹" : "₹") + fmt(Math.abs(n));
   const cls = n => n > 0 ? "pos" : n < 0 ? "neg" : "";
+  // Coloured warning box: ❌ red, ⚠️ amber, ℹ️ blue, ✅ green.
+  const note = t => `<div class="note ${t.startsWith("❌") ? "bad" : t.startsWith("ℹ️") ? "info" : t.startsWith("✅") ? "good" : "mid"}">${t}</div>`;
   const todayStr = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const num = id => { const v = $(id).value.trim(); return v === "" ? null : Number(v.replace(/,/g, "")); };
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -554,15 +561,15 @@
       if (capped && qty > 0) warn.push(`ℹ️ Quantity limited by your capital: ${fmt(qty)} × ${rs(e)} fits within ${rs(cap)}.`);
       else if (qty > 0 && qty * e > cap * .5) warn.push(`⚠️ This trade uses ${fmt(qty * e / cap * 100)}% of your capital.`);
       $("cOut").innerHTML = qty > 0
-        ? `Quantity: <b>${fmt(qty)}</b>${lot > 1 ? ` (${fmt(qty / lot)} lot${qty / lot > 1 ? "s" : ""})` : ""}<br>Loss if stop is hit: <span class="neg">${rs(-qty * per)}</span> (${fmt(qty * per / cap * 100)}% of capital)<br>Capital required: ${rs(qty * e)}` + warn.map(w => `<br><small>${w}</small>`).join("")
-        : byCap < lot ? `<span class="neg">Not enough capital for 1 lot.</span> 1 lot needs ${rs(lot * e)}.`
-        : `<span class="neg">Even 1 lot exceeds this risk.</span> Risk on 1 lot: ${rs(lot * per)} = ${fmt(lot * per / cap * 100)}% of capital. Use a tighter stop or skip the trade.`;
+        ? `Quantity: <b>${fmt(qty)}</b>${lot > 1 ? ` (${fmt(qty / lot)} lot${qty / lot > 1 ? "s" : ""})` : ""}<br>Loss if stop is hit: <span class="neg">${rs(-qty * per)}</span> (${fmt(qty * per / cap * 100)}% of capital)<br>Capital required: ${rs(qty * e)}` + warn.map(note).join("")
+        : byCap < lot ? note(`❌ Not enough capital for 1 lot. 1 lot needs ${rs(lot * e)}.`)
+        : note(`❌ Even 1 lot exceeds this risk. Risk on 1 lot: ${rs(lot * per)} = ${fmt(lot * per / cap * 100)}% of capital. Use a tighter stop or skip the trade.`);
     } else $("cOut").textContent = "Enter capital, entry and stop loss.";
     const re = num("rEntry"), rsl = num("rSL"), rt = num("rTgt");
     if (re !== null && rsl !== null && rt !== null && re !== rsl) {
       const r = Math.abs(rt - re) / Math.abs(re - rsl), be = 100 / (1 + r), wrong = (rt > re) !== (re > rsl);
-      $("rOut").innerHTML = wrong ? '<span class="neg">Target and stop loss must be on opposite sides of the entry.</span>'
-        : `Risk : reward = <b>1 : ${r.toFixed(2)}</b><br>${(() => { const q = (num("rLots") || 1) * (num("rLot") || 1); return `On ${fmt(q)} qty: risk <span class="neg">${rs(-q * Math.abs(re - rsl))}</span> · reward <span class="pos">${rs(q * Math.abs(rt - re))}</span>`; })()}<br>To break even you need to win at least <b>${be.toFixed(0)}%</b> of trades.<br>${r >= 2 ? "✅ Good setup" : r >= 1 ? "⚠️ Acceptable" : "❌ Risk is higher than the reward"}`;
+      $("rOut").innerHTML = wrong ? note("❌ Target and stop loss must be on opposite sides of the entry.")
+        : `Risk : reward = <b>1 : ${r.toFixed(2)}</b><br>${(() => { const q = (num("rLots") || 1) * (num("rLot") || 1); return `On ${fmt(q)} qty: risk <span class="neg">${rs(-q * Math.abs(re - rsl))}</span> · reward <span class="pos">${rs(q * Math.abs(rt - re))}</span>`; })()}<br>To break even you need to win at least <b>${be.toFixed(0)}%</b> of trades.${note(r >= 2 ? "✅ Good setup: reward is at least twice the risk." : r >= 1 ? "⚠️ Acceptable: reward is at least equal to the risk, but below 1 : 2." : "❌ Risk is higher than the reward.")}`;
     } else $("rOut").textContent = "Enter entry, stop loss and target.";
     const ob = num("oBuy"), ot = num("oTgt"), os = num("oSL"), lots = num("oLots") || 1, ls = num("oLotSize") || 1, q = lots * ls, ocap = num("oCap");
     if (ob !== null && ob > 0) {
@@ -583,9 +590,9 @@
         w.push(`ℹ️ Your capital can buy at most ${fmt(maxLots)} lot${maxLots === 1 ? "" : "s"} at this price.`);
       }
       $("oOut").innerHTML = `Total quantity: <b>${fmt(q)}</b> (${fmt(lots)} lot${lots === 1 ? "" : "s"} × ${fmt(ls)}) · Capital used: <b>${rs(used)}</b>` +
-        (ot !== null ? `<br>At target: <span class="${cls(ot - ob)}">${rs((ot - ob) * q)}</span>` : "") +
         (os !== null ? `<br>At stop loss: <span class="${cls(os - ob)}">${rs((os - ob) * q)}</span>` : "") +
-        w.map(x => `<br><small>${x}</small>`).join("") +
+        (ot !== null ? `<br>At target: <span class="${cls(ot - ob)}">${rs((ot - ob) * q)}</span>` : "") +
+        w.map(note).join("") +
         `<br><span class="rules">Brokerage, STT and taxes are extra.</span>`;
     } else $("oOut").textContent = "Enter the premium.";
     // Lump sum + monthly SIP (paid at the start of each month, stepped up once a year),
