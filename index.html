@@ -458,7 +458,10 @@
 
   // ---------- Calculators ----------
   // Exchange lot sizes change; these are starting values the user can edit (remembered).
-  const LOTS = { NIFTY: 75, BANKNIFTY: 35, FINNIFTY: 65, MIDCPNIFTY: 140, SENSEX: 20, "Stock / other": 1 };
+  // NSE lots revised from the Jan 2026 contracts; BSE SENSEX 20, BANKEX 30. Bump LOTS_VER when you change them.
+  const LOTS = { NIFTY: 65, BANKNIFTY: 30, FINNIFTY: 60, MIDCPNIFTY: 120, SENSEX: 20, BANKEX: 30, "Stock / other": 1 };
+  const LOTS_VER = 2;
+  { const s = getSet(); if (s.lotsVer !== LOTS_VER) { s.lots = {}; s.lotsVer = LOTS_VER; putSet(s); } }
   Object.keys(LOTS).forEach(k => $("oIdx").insertAdjacentHTML("beforeend", `<option>${k}</option>`));
   const lotOf = k => getSet().lots[k] ?? LOTS[k];
   $("oIdx").addEventListener("change", () => { $("oLotSize").value = lotOf($("oIdx").value); calc(); });
