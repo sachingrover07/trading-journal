@@ -215,8 +215,9 @@
 
     <div class="card">
       <h2>Option P&amp;L</h2>
-      <div class="row">
-        <div><label for="oIdx">Underlying</label><select id="oIdx" class="cin"></select></div>
+      <div class="row3">
+        <div><label for="oIdx">Index / instrument</label><select id="oIdx" class="cin"></select></div>
+        <div><label for="oLotSize">Lot size</label><input id="oLotSize" class="cin" inputmode="numeric"></div>
         <div><label for="oLots">Number of lots</label><input id="oLots" class="cin" inputmode="numeric" value="1"></div>
       </div>
       <div class="row3">
@@ -224,8 +225,9 @@
         <div><label for="oTgt">Target ₹</label><input id="oTgt" class="cin" inputmode="decimal" placeholder="180"></div>
         <div><label for="oSL">Stop loss ₹</label><input id="oSL" class="cin" inputmode="decimal" placeholder="90"></div>
       </div>
-      <label for="oLotSize">Lot size (changes from time to time; check your broker)</label>
-      <input id="oLotSize" class="cin" inputmode="numeric">
+      <label for="oCap">Your capital ₹ (optional, for risk warnings)</label>
+      <input id="oCap" class="cin" inputmode="decimal" placeholder="100000">
+      <p class="rules" style="margin:6px 0 0">Lot sizes change from time to time; check your broker.</p>
       <div class="result" id="oOut">Enter the premium.</div>
     </div>
 
@@ -477,7 +479,11 @@
     $(sel).addEventListener("change", () => { $(inp).value = lotOf($(sel).value); const s = getSet(); s[sel] = $(sel).value; putSet(s); calc(); });
     $(inp).addEventListener("change", () => { const s = getSet(); s.lots[$(sel).value] = Number($(inp).value) || 1; putSet(s); });
   });
-  $("cCap").addEventListener("change", () => { const s = getSet(); s.cap = $("cCap").value; putSet(s); });
+  // Capital is shared by the position size and option P&L calculators.
+  ["cCap", "oCap"].forEach(id => $(id).addEventListener("input", () => {
+    const other = id === "cCap" ? "oCap" : "cCap"; $(other).value = $(id).value;
+    const s = getSet(); s.cap = $(id).value; putSet(s);
+  }));
 
   function calc() {
     const cap = num("cCap"), risk = num("cRisk"), e = num("cEntry"), sl = num("cSL"), lot = num("cLot") || 1;
@@ -499,11 +505,28 @@
       $("rOut").innerHTML = wrong ? '<span class="neg">Target and stop loss must be on opposite sides of the entry.</span>'
         : `Risk : reward = <b>1 : ${r.toFixed(2)}</b><br>${(() => { const q = (num("rLots") || 1) * (num("rLot") || 1); return `On ${fmt(q)} qty: risk <span class="neg">${rs(-q * Math.abs(re - rsl))}</span> · reward <span class="pos">${rs(q * Math.abs(rt - re))}</span>`; })()}<br>To break even you need to win at least <b>${be.toFixed(0)}%</b> of trades.<br>${r >= 2 ? "✅ Good setup" : r >= 1 ? "⚠️ Acceptable" : "❌ Risk is higher than the reward"}`;
     } else $("rOut").textContent = "Enter entry, stop loss and target.";
-    const ob = num("oBuy"), ot = num("oTgt"), os = num("oSL"), lots = num("oLots") || 1, ls = num("oLotSize") || 1, q = lots * ls;
-    if (ob !== null) {
-      $("oOut").innerHTML = `Total quantity: ${fmt(q)} · Capital used: <b>${rs(ob * q)}</b>` +
+    const ob = num("oBuy"), ot = num("oTgt"), os = num("oSL"), lots = num("oLots") || 1, ls = num("oLotSize") || 1, q = lots * ls, ocap = num("oCap");
+    if (ob !== null && ob > 0) {
+      const used = ob * q, w = [];
+      if (os !== null && os >= ob) w.push("❌ Stop loss must be below the buy price.");
+      if (ot !== null && ot <= ob) w.push("❌ Target must be above the buy price.");
+      if (os === null) w.push(`⚠️ No stop loss set. An option's premium can fall to zero, so you could lose the full ${rs(used)}.`);
+      if (ot !== null && os !== null && ot > ob && os < ob) {
+        const rr = (ot - ob) / (ob - os);
+        if (rr < 1) w.push(`⚠️ Risk : reward is only 1 : ${rr.toFixed(2)}. You risk more than you aim to make.`);
+      }
+      if (ocap) {
+        if (used > ocap) w.push(`❌ This needs ${rs(used)}, more than your capital of ${rs(ocap)}. Reduce the lots.`);
+        else if (used > ocap * .5) w.push(`⚠️ This trade uses ${fmt(used / ocap * 100)}% of your capital.`);
+        const loss = os !== null && os < ob ? (ob - os) * q : used;
+        if (loss / ocap * 100 > 2 && used <= ocap) w.push(`⚠️ ${os !== null && os < ob ? "Loss at stop loss" : "Possible loss"} is ${fmt(loss / ocap * 100)}% of your capital. Many traders keep it at 1–2% per trade.`);
+        const maxLots = Math.floor(ocap / (ob * ls));
+        w.push(`ℹ️ Your capital can buy at most ${fmt(maxLots)} lot${maxLots === 1 ? "" : "s"} at this price.`);
+      }
+      $("oOut").innerHTML = `Total quantity: <b>${fmt(q)}</b> (${fmt(lots)} lot${lots === 1 ? "" : "s"} × ${fmt(ls)}) · Capital used: <b>${rs(used)}</b>` +
         (ot !== null ? `<br>At target: <span class="${cls(ot - ob)}">${rs((ot - ob) * q)}</span>` : "") +
         (os !== null ? `<br>At stop loss: <span class="${cls(os - ob)}">${rs((os - ob) * q)}</span>` : "") +
+        w.map(x => `<br><small>${x}</small>`).join("") +
         `<br><span class="rules">Brokerage, STT and taxes are extra.</span>`;
     } else $("oOut").textContent = "Enter the premium.";
     const kc = num("kCap"), kp = num("kPct"), km = num("kMon");
@@ -561,7 +584,7 @@
 
   // ---------- Start ----------
   resetForm(); renderSetups(); renderToday();
-  const st = getSet(); if (st.cap) $("cCap").value = st.cap;
+  const st = getSet(); if (st.cap) { $("cCap").value = st.cap; $("oCap").value = st.cap; }
   [["cIdx", "cLot"], ["rIdx", "rLot"], ["oIdx", "oLotSize"]].forEach(([sel, inp]) => { $(sel).value = LOTS[st[sel]] ? st[sel] : "NIFTY"; $(inp).value = lotOf($(sel).value); });
   calc();
   const TABS = ["add", "list", "stats", "calc"], hashTab = location.hash.slice(1), lastTab = localStorage.getItem("tj_tab");
