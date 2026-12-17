@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://journal.stockmarketguruji.co.in/">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Trade Journal">
@@ -162,6 +162,10 @@
   .res { text-align:center; padding:6px 0 2px; } .res .big { font-size:46px; line-height:1; margin:4px 0 6px; }
   .res .amt { font-size:34px; font-weight:900; margin:6px 0 2px; } .res .amt.p { color:var(--green); } .res .amt.l { color:var(--red); }
   .res .btn { width:100%; margin-top:16px; }
+  .instbtn { margin-left:auto; margin-right:10px; font:inherit; font-size:13px; font-weight:800; padding:7px 12px; border-radius:999px; border:1px solid rgba(255,255,255,.35); background:#22c55e; color:#06240f; cursor:pointer; white-space:nowrap; }
+  .instbtn + .site { margin-left:0; }
+  @media (max-width:440px) { .instbtn { padding:6px 9px; font-size:12px; margin-right:6px; } header.top .site { display:none; } .instbtn { margin-left:auto; margin-right:0; } header.top .wm { white-space:nowrap; font-size:14px; } header.top .wm small { font-size:10.5px; } }
+  .steps-i { text-align:left; margin:10px 0 0; padding-left:20px; font-size:14.5px; line-height:1.6; } .steps-i li { margin:4px 0; }
   .biobtn { display:inline-flex; align-items:center; gap:8px; margin:10px auto 0; }
   .insttip { display:flex; gap:12px; align-items:flex-start; background:linear-gradient(135deg,#eff6ff,#f0fdf4); border:1px solid #bfdbfe; border-radius:14px; padding:12px 14px; margin:0 0 12px; font-size:14px; }
   .insttip .ie { font-size:26px; line-height:1; } .insttip b { color:var(--navy); } .insttip .x { margin-left:auto; background:none; border:0; font-size:20px; color:#64748b; cursor:pointer; padding:0 4px; }
@@ -181,6 +185,7 @@
 <header class="top"><div class="in">
   <a class="brand" href="https://stockmarketguruji.co.in/"><span class="lm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.6 9v11M12 6v12M18.4 3v10" stroke="#22c55e" stroke-width="1.4" stroke-linecap="round"/><rect x="3.9" y="12" width="3.4" height="6" rx=".9" fill="#22c55e"/><rect x="10.3" y="8.5" width="3.4" height="7.5" rx=".9" fill="#22c55e"/><rect x="16.7" y="5" width="3.4" height="6.5" rx=".9" fill="#22c55e"/></svg></span>
     <span class="wm">STOCK MARKET <b>GURU JI</b><small>Trading Journal &amp; Calculators</small></span></a>
+  <button class="instbtn" id="instTop" type="button" hidden>📲 Install</button>
   <a class="site" href="https://stockmarketguruji.co.in/">Website →</a>
 </div></header>
 <main>
@@ -248,13 +253,6 @@
   </section>
 
   <div class="accbar" id="accBar" hidden></div>
-  <div class="insttip" id="instTip" hidden>
-    <span class="ie">📲</span>
-    <div><b>Install the app</b><div>Open your journal with one tap from your home screen.</div>
-      <div class="how" id="instHow"></div>
-      <button class="btn small" id="instGo" type="button" hidden style="margin-top:8px">Install now</button></div>
-    <button class="x" id="instX" type="button" aria-label="Hide">×</button>
-  </div>
   <section id="p-add">
     <div class="card">
       <h2 id="formTitle">New trade</h2>
@@ -783,14 +781,48 @@
   let inst = null; // the browser's install prompt, when it offers one
   const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  function instUI(show) {
-    const on = show && !standalone() && !localStorage.getItem("tj_noinstall");
-    $("instTip").hidden = !on; if (!on) return;
-    $("instGo").hidden = !inst;
-    $("instHow").textContent = inst ? "" : isIOS ? "In Safari, tap Share ⬆️, then “Add to Home Screen”." : "In Chrome, tap the ⋮ menu, then “Install app” or “Add to Home screen”.";
+  // Header button: for everyone (the calculators are free). Popup: only for members, inside the unlocked journal.
+  function topUI() { $("instTop").hidden = standalone(); }
+  const instSteps = () => isIOS
+    ? `<ol class="steps-i"><li>Tap the <b>Share</b> button ⬆️ at the bottom of Safari</li><li>Tap <b>Add to Home Screen</b></li><li>Tap <b>Add</b></li></ol>`
+    : `<ol class="steps-i"><li>Tap the <b>⋮</b> menu at the top right of Chrome (on a computer: the install icon in the address bar)</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b></li><li>Tap <b>Install</b></li></ol>`;
+  async function doInstall() {
+    if (inst) {
+      inst.prompt(); const c = await inst.userChoice; inst = null;
+      if (c && c.outcome === "accepted") { localStorage.setItem("tj_noinstall", "1"); closeSheet(); toast("Installed. Open it from your home screen."); topUI(); }
+      return;
+    }
+    openSheet(`<div class="res"><div class="big">📲</div><h3 id="sheetTitle" style="padding:0">Install the app</h3>
+      <div class="sub" style="margin:0">Add it to your home screen in 3 taps:</div>${instSteps()}
+      <button class="btn" id="instOk" type="button">OK</button></div>`);
+    $("instOk").onclick = closeSheet;
   }
-  $("instX").onclick = () => { localStorage.setItem("tj_noinstall", "1"); $("instTip").hidden = true; };
-  $("instGo").onclick = async () => { if (!inst) return; inst.prompt(); const c = await inst.userChoice; inst = null; if (c && c.outcome === "accepted") $("instTip").hidden = true; else instUI(true); };
+  function instPopup() {
+    openSheet(`<div class="res"><div class="big">📲</div><div class="sk">For members</div>
+      <h3 id="sheetTitle" style="padding:0">Install the Trading Journal app</h3>
+      <div class="sub" style="margin:6px 0 0">Open your journal with one tap from your home screen. It works offline and opens full screen, like any other app.</div>
+      ${inst ? "" : instSteps()}
+      <button class="btn" id="instNow" type="button">${inst ? "Install now" : "OK, got it"}</button>
+      <button class="later" id="instLater" type="button">Not now</button>
+      <button class="later" id="instNever" type="button" style="margin-top:0">Don't show this again</button></div>`);
+    $("instNow").onclick = () => inst ? doInstall() : closeSheet();
+    $("instLater").onclick = closeSheet;
+    $("instNever").onclick = () => { localStorage.setItem("tj_noinstall", "1"); closeSheet(); };
+  }
+  // Members see the popup once every 3 days until they install the app or say no.
+  let instTimer;
+  function instUI(show) {
+    clearTimeout(instTimer);
+    if (!show || standalone() || localStorage.getItem("tj_noinstall")) return;
+    const last = Number(localStorage.getItem("tj_instpop") || 0);
+    if (Date.now() - last < 3 * 864e5) return;
+    instTimer = setTimeout(() => {
+      if (!$("sheet").hidden || !$("p-pin").hidden || !$("p-lock").hidden) return;
+      localStorage.setItem("tj_instpop", String(Date.now())); instPopup();
+    }, 1500);
+  }
+  $("instTop").onclick = doInstall;
+  window.addEventListener("appinstalled", () => { localStorage.setItem("tj_noinstall", "1"); $("instTop").hidden = true; });
 
   // Lock again when the app has been in the background for more than a minute.
   document.addEventListener("visibilitychange", () => {
@@ -1520,8 +1552,9 @@
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   // (inst is declared with the install tip)
-  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); inst = e; $("installBtn").hidden = false; if (!$("instTip").hidden) instUI(true); });
-  $("installBtn").onclick = async () => { if (!inst) return; inst.prompt(); await inst.userChoice; inst = null; $("installBtn").hidden = true; };
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); inst = e; $("installBtn").hidden = false; topUI(); });
+  $("installBtn").onclick = () => doInstall();
+  topUI();
 })();
 </script>
 </body>
