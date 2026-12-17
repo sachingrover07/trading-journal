@@ -1,5 +1,5 @@
 // Offline: page pehle internet se (taaki update turant mile), na mile toh save ki hui copy.
-const CACHE = "trade-journal-v20";
+const CACHE = "trade-journal-v21";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(
