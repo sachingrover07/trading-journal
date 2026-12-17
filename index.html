@@ -186,6 +186,13 @@
   .srow .tg span.g { background:var(--green-soft); color:#166534; } .srow .tg span.r { background:var(--red-soft); color:#b91c1c; } .srow .tg span.a { background:#fef3c7; color:#92400e; }
   .srow .dt { display:none; margin-top:8px; font-size:13px; color:var(--body); line-height:1.7; } .srow.open .dt { display:block; }
   .srow .dt .acts { display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
+  .outbox { margin-top:12px; padding:12px; border:1.5px dashed #93c5fd; border-radius:14px; background:#f8fafc; }
+  .outbox .q { font-weight:800; color:var(--navy); margin-bottom:8px; } .outbox .q small { font-weight:500; color:var(--muted); }
+  .outbtns { display:flex; flex-wrap:wrap; gap:8px; }
+  .outbtns button { font:inherit; font-size:14px; font-weight:700; padding:9px 12px; border-radius:11px; border:1.5px solid #cbd5e1; background:#fff; color:var(--navy); cursor:pointer; }
+  .outbtns button.tg.on { background:var(--green-soft); border-color:#22c55e; color:#166534; }
+  .outbtns button.sl.on { background:var(--red-soft); border-color:#ef4444; color:#b91c1c; }
+  .outbtns button.op.on, .outbtns button.ot.on { background:#eff6ff; border-color:#3b82f6; color:#1d4ed8; }
   .chip:focus-visible { outline:3px solid #93c5fd; outline-offset:2px; }
   .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--navy); color:#fff; padding:10px 18px; border-radius:20px; font-size:14px; z-index:50; box-shadow:0 10px 30px rgba(0,0,0,.2); }
   .foot { text-align:center; margin-top:10px; }
@@ -318,6 +325,10 @@
         <div><label for="fCharges">Charges ₹</label><input id="fCharges" inputmode="decimal" placeholder="Auto"></div>
       </div>
       <div class="kbd" id="chgInfo" style="margin:6px 0 0"></div>
+      <div class="outbox" id="outBox" hidden>
+        <div class="q">How did this trade end? <small>(tap to change)</small></div>
+        <div class="outbtns" id="outBtns"></div>
+      </div>
       <label for="fSetup">Setup / strategy</label>
       <input id="fSetup" autocomplete="off" placeholder="e.g. Breakout · use ← → to pick">
       <div class="chips" id="setupChips"></div>
@@ -979,7 +990,7 @@
   function resetForm() {
     editId = null; $("formTitle").textContent = "New trade"; $("cancelEdit").hidden = true; $("saveTrade").textContent = "Save trade";
     ["fSym", "fQty", "fEntry", "fExit", "fSL", "fTgt", "fCharges", "fSetup", "fNote", "fExp"].forEach(k => $(k).value = ""); expManual = false; $("fExp").hidden = true;
-    setMood(""); $("fDate").value = todayStr(); renderQuick(); renderExp(); renderChg();
+    setMood(""); $("fDate").value = todayStr(); renderQuick(); renderExp(); renderChg(); renderOut();
   }
 
   // ---------- Quick add: 1-tap chips ----------
@@ -1341,7 +1352,7 @@
     const was = !!editId; resetForm();
     hint("formHint", isClosed(t) ? `✓ Saved. P&L on this trade: ${rs(pnl(t))}${t.charges ? ` (after ${rs(t.charges)} charges)` : ""}` : "✓ Saved as an open trade. Add the exit price later.", "ok");
     renderSetups(); renderToday();
-    if (was) showTab("list");
+    if (was) { showTab("list"); if (isClosed(t)) showResult(t, t.tgt !== null && t.exit === t.tgt ? "Target hit" : t.sl !== null && t.exit === t.sl ? "Stop loss hit" : "Trade updated"); else toast("Updated: trade is open"); }
     else if (isClosed(t)) showResult(t, "Trade saved");
   };
   // Save a new trade from the popup, then clear the form.
@@ -1350,6 +1361,29 @@
     const all = load(); all.push(t); save(all);
     resetForm(); renderSetups(); renderToday();
   }
+  // While editing: pick the result in one tap (target, stop loss, another price, or still open).
+  function renderOut() {
+    if (!editId) { $("outBox").hidden = true; return; }
+    const sl = num("fSL"), tg = num("fTgt"), x = $("fExit").value.trim(), xv = num("fExit");
+    const st = x === "" ? "op" : tg !== null && xv === tg ? "tg" : sl !== null && xv === sl ? "sl" : "ot";
+    $("outBtns").innerHTML =
+      (tg !== null ? `<button type="button" class="tg${st === "tg" ? " on" : ""}" data-o="tg">🎯 Target hit ₹${fmt(tg)}</button>` : "") +
+      (sl !== null ? `<button type="button" class="sl${st === "sl" ? " on" : ""}" data-o="sl">🛑 Stop loss hit ₹${fmt(sl)}</button>` : "") +
+      `<button type="button" class="ot${st === "ot" ? " on" : ""}" data-o="ot">✍️ Other exit price</button>` +
+      `<button type="button" class="op${st === "op" ? " on" : ""}" data-o="op">⏳ Still open</button>`;
+    $("outBox").hidden = false;
+  }
+  $("outBtns").addEventListener("click", e => {
+    const b = e.target.closest("[data-o]"); if (!b) return;
+    const o = b.dataset.o;
+    if (o === "tg") $("fExit").value = $("fTgt").value.trim();
+    else if (o === "sl") $("fExit").value = $("fSL").value.trim();
+    else if (o === "op") $("fExit").value = "";
+    else { $("fExit").focus(); $("fExit").select(); }
+    renderChg(); renderOut();
+    if (o !== "ot") hint("formHint", "Result changed. Tap Update trade to save it.", "ok");
+  });
+  ["fExit", "fSL", "fTgt"].forEach(id => $(id).addEventListener("input", renderOut));
   function editTrade(id) {
     const t = load().find(x => x.id === id); if (!t) return;
     showTab("add"); editId = id;
@@ -1357,7 +1391,7 @@
     $("fDate").value = t.date; $("fSym").value = t.sym; seg("fSeg", t.seg); seg("fSide", t.side); setKind(t);
     $("fQty").value = t.qty; $("fEntry").value = t.entry; $("fExit").value = t.exit ?? ""; $("fSL").value = t.sl ?? "";
     $("fCharges").value = t.autoChg ? "" : t.charges || ""; $("fTgt").value = t.tgt ?? ""; $("fExp").value = t.exp || ""; expManual = !!t.exp; renderExp(); renderChg(); $("fSetup").value = t.setup || ""; setMood(t.mood); $("fNote").value = t.note || "";
-    renderQuick();
+    renderQuick(); renderOut();
     hint("formHint", ""); window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function delTrade(id) {
