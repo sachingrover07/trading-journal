@@ -162,6 +162,10 @@
   .res { text-align:center; padding:6px 0 2px; } .res .big { font-size:46px; line-height:1; margin:4px 0 6px; }
   .res .amt { font-size:34px; font-weight:900; margin:6px 0 2px; } .res .amt.p { color:var(--green); } .res .amt.l { color:var(--red); }
   .res .btn { width:100%; margin-top:16px; }
+  .biobtn { display:inline-flex; align-items:center; gap:8px; margin:10px auto 0; }
+  .insttip { display:flex; gap:12px; align-items:flex-start; background:linear-gradient(135deg,#eff6ff,#f0fdf4); border:1px solid #bfdbfe; border-radius:14px; padding:12px 14px; margin:0 0 12px; font-size:14px; }
+  .insttip .ie { font-size:26px; line-height:1; } .insttip b { color:var(--navy); } .insttip .x { margin-left:auto; background:none; border:0; font-size:20px; color:#64748b; cursor:pointer; padding:0 4px; }
+  .insttip .how { font-size:13px; color:var(--muted); margin-top:4px; }
   .chip:focus-visible { outline:3px solid #93c5fd; outline-offset:2px; }
   .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--navy); color:#fff; padding:10px 18px; border-radius:20px; font-size:14px; z-index:50; box-shadow:0 10px 30px rgba(0,0,0,.2); }
   .foot { text-align:center; margin-top:10px; }
@@ -213,6 +217,7 @@
       <div class="rules">Your Trading Journal is protected with a PIN.</div>
       <div class="pinin"><input id="pinIn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="PIN"><button class="btn small" id="pinBtn" type="button">Open</button></div>
       <div class="hint" id="pinHint"></div>
+      <button class="btn alt small biobtn" id="bioBtn" type="button" hidden>👆 Unlock with fingerprint / face</button>
       <p style="margin:12px 0 0"><button class="linkbtn" id="pinForgot" type="button">Forgot PIN?</button></p>
       <div id="pinReset" hidden>
         <div class="rules" style="margin-top:6px">Enter your access code to remove the PIN. Your trades stay safe.</div>
@@ -243,6 +248,13 @@
   </section>
 
   <div class="accbar" id="accBar" hidden></div>
+  <div class="insttip" id="instTip" hidden>
+    <span class="ie">📲</span>
+    <div><b>Install the app</b><div>Open your journal with one tap from your home screen.</div>
+      <div class="how" id="instHow"></div>
+      <button class="btn small" id="instGo" type="button" hidden style="margin-top:8px">Install now</button></div>
+    <button class="x" id="instX" type="button" aria-label="Hide">×</button>
+  </div>
   <section id="p-add">
     <div class="card">
       <h2 id="formTitle">New trade</h2>
@@ -451,6 +463,8 @@
         <button class="btn small" id="pinSave" type="button">Set PIN</button>
       </div>
       <div class="actions" id="pinOnRow" hidden style="margin-top:8px">
+        <button class="btn alt small" id="bioOn" type="button" hidden>👆 Turn on fingerprint / face unlock</button>
+        <button class="btn alt small" id="bioOff" type="button" hidden>Turn off fingerprint unlock</button>
         <button class="btn alt small" id="pinChange" type="button">Change PIN</button>
         <button class="btn danger small" id="pinOff" type="button">Remove PIN</button>
       </div>
@@ -701,6 +715,7 @@
     const on = pinSet();
     $("pinState").textContent = on ? "PIN lock is on. The journal asks for your PIN when you open it." : "Add a 4 to 6 digit PIN so nobody else can open your journal on this phone.";
     $("pinSetRow").hidden = on; $("pinOnRow").hidden = !on;
+    $("bioOn").hidden = !(on && bioAvail && !bioSet()); $("bioOff").hidden = !(on && bioSet());
     $("pinSave").textContent = "Set PIN";
   }
   async function savePin() {
@@ -724,6 +739,59 @@
     if (!confirm("Remove the PIN lock? Anyone with this phone will be able to open your journal.")) return;
     localStorage.removeItem(KEY_PIN); pinUI(); hint("pinSetHint", "PIN removed.", "ok");
   };
+  // ---------- Fingerprint / face unlock (on top of the PIN) ----------
+  // Uses the phone's own screen lock (WebAuthn). Nothing leaves the phone; the PIN stays as the backup.
+  const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
+  const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  let bioAvail = false;
+  (async () => { try { bioAvail = !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch { bioAvail = false; } pinUI(); if (!$("p-pin").hidden) bioUI(true); })();
+  const bioSet = () => !!(getPin() || {}).bio;
+  function bioUI(auto) {
+    $("bioBtn").hidden = !(bioAvail && bioSet());
+    if (auto && !$("bioBtn").hidden) bioUnlock(true);
+  }
+  let bioBusy = false;
+  async function bioUnlock(auto) {
+    const P = getPin(); if (!P || !P.bio || bioBusy) return;
+    bioBusy = true;
+    try {
+      await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: "public-key", id: unb64(P.bio) }], userVerification: "required", timeout: 60000 } });
+      pinOk = true; pinFails = 0; hint("pinHint", "");
+      render(JOURNAL.includes(location.hash.slice(1)) ? location.hash.slice(1) : "add");
+    } catch { if (!auto) hint("pinHint", "Fingerprint did not work. Enter your PIN instead."); }
+    bioBusy = false;
+  }
+  async function bioOn() {
+    const P = getPin(); if (!P) return;
+    try {
+      const c = await navigator.credentials.create({ publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        rp: { name: "Trading Journal" },
+        user: { id: crypto.getRandomValues(new Uint8Array(16)), name: "trading-journal", displayName: "Trading Journal" },
+        pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" },
+        timeout: 60000 } });
+      P.bio = b64(c.rawId); localStorage.setItem(KEY_PIN, JSON.stringify(P));
+      pinUI(); hint("pinSetHint", "Fingerprint / face unlock is on. Your PIN still works as a backup.", "ok");
+    } catch { hint("pinSetHint", "Could not turn it on. Check that your phone has a fingerprint or face lock set up.", "err"); }
+  }
+  $("bioBtn").onclick = () => bioUnlock(false);
+  $("bioOn").onclick = bioOn;
+  $("bioOff").onclick = () => { const P = getPin(); if (P) { delete P.bio; localStorage.setItem(KEY_PIN, JSON.stringify(P)); } pinUI(); hint("pinSetHint", "Fingerprint unlock is off. Use your PIN.", "ok"); };
+
+  // ---------- Install tip (members only, inside the unlocked journal) ----------
+  let inst = null; // the browser's install prompt, when it offers one
+  const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  function instUI(show) {
+    const on = show && !standalone() && !localStorage.getItem("tj_noinstall");
+    $("instTip").hidden = !on; if (!on) return;
+    $("instGo").hidden = !inst;
+    $("instHow").textContent = inst ? "" : isIOS ? "In Safari, tap Share ⬆️, then “Add to Home Screen”." : "In Chrome, tap the ⋮ menu, then “Install app” or “Add to Home screen”.";
+  }
+  $("instX").onclick = () => { localStorage.setItem("tj_noinstall", "1"); $("instTip").hidden = true; };
+  $("instGo").onclick = async () => { if (!inst) return; inst.prompt(); const c = await inst.userChoice; inst = null; if (c && c.outcome === "accepted") $("instTip").hidden = true; else instUI(true); };
+
   // Lock again when the app has been in the background for more than a minute.
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) hiddenAt = Date.now();
@@ -739,7 +807,8 @@
     $("backBar").hidden = v === "home";
     const pinLocked = isJ && pinSet() && !pinOk;
     $("p-pin").hidden = !pinLocked;
-    if (pinLocked) { $("pinReset").hidden = true; hint("pinHint", ""); setTimeout(() => $("pinIn").focus(), 50); }
+    if (pinLocked) { $("pinReset").hidden = true; hint("pinHint", ""); bioUI(!$("p-pin").dataset.shown); $("p-pin").dataset.shown = "1"; if ($("bioBtn").hidden) setTimeout(() => $("pinIn").focus(), 50); }
+    else delete $("p-pin").dataset.shown;
     const locked = pinLocked || (isJ && !hasAccess());
     $("p-lock").hidden = !locked || pinLocked;
     if (locked && !pinLocked) lockScreen();
@@ -747,6 +816,7 @@
     $("settings").hidden = !isJ || locked;
     $("accBar").hidden = !isJ || locked;
     if (isJ && !locked) $("accBar").textContent = accessText();
+    instUI(isJ && !locked);
     JOURNAL.forEach(k => $("p-" + k).hidden = locked || k !== v);
     $("p-calc").hidden = !isC;
     Object.keys(CALCS).forEach(k => $("c-" + k).hidden = k !== v);
@@ -1449,8 +1519,8 @@
   recheckAccess();
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-  let inst = null;
-  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); inst = e; $("installBtn").hidden = false; });
+  // (inst is declared with the install tip)
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); inst = e; $("installBtn").hidden = false; if (!$("instTip").hidden) instUI(true); });
   $("installBtn").onclick = async () => { if (!inst) return; inst.prompt(); await inst.userChoice; inst = null; $("installBtn").hidden = true; };
 })();
 </script>
