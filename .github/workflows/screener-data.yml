@@ -29,6 +29,7 @@ jobs:
           if git ls-remote --exit-code origin screener-data >/dev/null 2>&1; then
             git fetch --depth=1 origin screener-data
             git show origin/screener-data:hist.json.gz > out/hist.json.gz || true
+            git show origin/screener-data:pcr.json > out/pcr.json || rm -f out/pcr.json
           fi
 
       - uses: actions/setup-python@v5
@@ -38,13 +39,17 @@ jobs:
       - name: Build screener.json
         run: python tools/screener_data.py out
 
+      - name: Build pcr.json (Put Call Ratio)
+        run: python tools/pcr_data.py out || echo "PCR step failed; keeping the old pcr.json"
+
       - name: Publish to the screener-data branch
         run: |
           cd out
           git init -q -b screener-data
           git config user.name "github-actions[bot]"
           git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
-          echo "End-of-day data for the screener. Rebuilt every weekday; this branch is replaced each time." > README.md
+          echo "End-of-day data for the screener and the PCR tool. Rebuilt every weekday; this branch is replaced each time." > README.md
           git add hist.json.gz screener.json README.md
+          if [ -f pcr.json ]; then git add pcr.json; fi
           git commit -q -m "Screener data $(date -u +%F)"
           git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screener-data
