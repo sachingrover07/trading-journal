@@ -186,6 +186,26 @@
   .srow .tg span.g { background:var(--green-soft); color:#166534; } .srow .tg span.r { background:var(--red-soft); color:#b91c1c; } .srow .tg span.a { background:#fef3c7; color:#92400e; }
   .srow .dt { display:none; margin-top:8px; font-size:13px; color:var(--body); line-height:1.7; } .srow.open .dt { display:block; }
   .srow .dt .acts { display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
+  .pcrtile { border-color:#c4b5fd; background:linear-gradient(135deg,#f5f3ff,#fff); }
+  .pcrbig { display:flex; align-items:center; gap:14px; margin:12px 0 4px; }
+  .pcrbig .v { font-size:44px; font-weight:900; color:var(--navy); line-height:1; font-variant-numeric:tabular-nums; }
+  .pcrbig .lb { font-size:13px; color:var(--muted); } .pcrbig .tag { display:inline-block; margin-top:4px; padding:3px 10px; border-radius:999px; font-weight:800; font-size:13px; }
+  .tag.r { background:var(--red-soft); color:#b91c1c; } .tag.g { background:var(--green-soft); color:#166534; } .tag.n { background:#e2e8f0; color:#334155; }
+  .gauge { position:relative; height:12px; border-radius:999px; margin:14px 0 4px; background:linear-gradient(90deg,#ef4444 0%,#fca5a5 25%,#cbd5e1 40%,#cbd5e1 60%,#86efac 75%,#16a34a 100%); }
+  .gauge i { position:absolute; top:-5px; width:6px; height:22px; margin-left:-3px; border-radius:3px; background:var(--navy); box-shadow:0 0 0 2px #fff; }
+  .gscale { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); }
+  .pgrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:14px 0; }
+  .pgrid div { border:1px solid var(--line); border-radius:12px; padding:9px 11px; background:#fff; }
+  .pgrid small { display:block; font-size:11.5px; color:var(--muted); font-weight:600; } .pgrid b { font-size:16px; color:var(--navy); font-variant-numeric:tabular-nums; } .pgrid em { font-style:normal; font-size:12px; font-weight:700; margin-left:4px; }
+  .pchart { width:100%; height:150px; display:block; margin-top:6px; }
+  .oirow { display:grid; grid-template-columns:1fr 64px 1fr; align-items:center; gap:6px; font-size:12px; margin:3px 0; }
+  .oirow .k { text-align:center; font-weight:800; color:var(--navy); font-variant-numeric:tabular-nums; border-radius:6px; padding:2px 0; }
+  .oirow.atm .k { background:#fef3c7; color:#92400e; }
+  .oirow .c, .oirow .p { position:relative; height:18px; } .oirow .c i, .oirow .p i { position:absolute; top:0; bottom:0; border-radius:4px; }
+  .oirow .c i { right:0; background:#fca5a5; } .oirow .p i { left:0; background:#86efac; }
+  .oirow .c span, .oirow .p span { position:relative; line-height:18px; font-size:11px; font-weight:700; color:#334155; padding:0 4px; } .oirow .c { text-align:right; }
+  .oihead { display:grid; grid-template-columns:1fr 64px 1fr; font-size:11.5px; font-weight:800; color:var(--muted); margin-top:6px; } .oihead span:first-child { text-align:right; color:#b91c1c; } .oihead span:nth-child(2) { text-align:center; } .oihead span:last-child { color:#15803d; }
+  .ptab { width:100%; border-collapse:collapse; font-size:13px; margin-top:6px; } .ptab th { text-align:left; font-size:11.5px; color:var(--muted); padding:4px; } .ptab td { padding:5px 4px; border-top:1px solid var(--line); font-variant-numeric:tabular-nums; } .ptab td:not(:first-child), .ptab th:not(:first-child) { text-align:right; }
   .outbox { margin-top:12px; padding:12px; border:1.5px dashed #93c5fd; border-radius:14px; background:#f8fafc; }
   .outbox .q { font-weight:800; color:var(--navy); margin-bottom:8px; } .outbox .q small { font-weight:500; color:var(--muted); }
   .outbtns { display:flex; flex-wrap:wrap; gap:8px; }
@@ -234,6 +254,7 @@
       <button class="tile" data-go="fib"><span class="ic p"><svg viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M4 8h16M4 12h16M4 15h16" stroke-dasharray="2 2"/></svg></span><b>Fibonacci Levels</b><span>Retracement and extension levels</span></button>
       <button class="tile" data-go="em"><span class="ic b"><svg viewBox="0 0 24 24"><path d="M2 18c4 0 5-12 10-12s6 12 10 12"/></svg></span><b>Expected Move</b><span>Likely range from IV and days to expiry</span></button>
       <button class="tile" data-go="atr"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span><b>ATR Stop Loss</b><span>Volatility-based stop loss and quantity</span></button>
+      <button class="tile pcrtile" data-go="pcr"><span class="ic p"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><b>Put Call Ratio (PCR) <span class="freeb">NEW</span></b><span>NIFTY &amp; BANKNIFTY PCR, OI by strike, max pain, plus a PCR calculator</span></button>
     </div>
   </section>
 
@@ -556,6 +577,29 @@
       <div class="seg" id="aDir"><button data-v="b" class="on" type="button">Buy</button><button data-v="s" type="button">Sell</button></div>
       <div class="result" id="aOut">Enter entry and ATR.</div>
     </div>
+    <!-- ===== Put Call Ratio ===== -->
+    <div class="card" id="c-pcr">
+      <h2>Put Call Ratio (PCR)</h2>
+      <div class="seg" id="pcrMode"><button data-v="eod" class="on" type="button">Index PCR</button><button data-v="calc" type="button">PCR calculator</button></div>
+      <div id="pcrEod">
+        <div class="seg" id="pcrIdx" style="margin-top:12px"><button data-v="NIFTY" class="on" type="button">NIFTY</button><button data-v="BANKNIFTY" type="button">BANKNIFTY</button><button data-v="FINNIFTY" type="button">FINNIFTY</button><button data-v="MIDCPNIFTY" type="button">MIDCP</button></div>
+        <div class="rules" id="pcrAsof" style="margin-top:10px">Loading end-of-day data…</div>
+        <div id="pcrBody"></div>
+      </div>
+      <div id="pcrCalc" hidden>
+        <p class="rules" style="margin-top:12px">Copy the totals from any option chain (your broker app or NSE) and see the ratio.</p>
+        <div class="row">
+          <div><label for="qPOI">Total put OI</label><input id="qPOI" class="pcin" inputmode="decimal" placeholder="e.g. 1,25,40,000"></div>
+          <div><label for="qCOI">Total call OI</label><input id="qCOI" class="pcin" inputmode="decimal" placeholder="e.g. 1,15,50,000"></div>
+        </div>
+        <div class="row">
+          <div><label for="qPV">Put volume (optional)</label><input id="qPV" class="pcin" inputmode="decimal"></div>
+          <div><label for="qCV">Call volume (optional)</label><input id="qCV" class="pcin" inputmode="decimal"></div>
+        </div>
+        <div class="result" id="pcrOut">Enter total put OI and total call OI.</div>
+      </div>
+      <div class="rules" style="margin-top:12px">PCR = total put open interest ÷ total call open interest. Index data is end of day from NSE's F&amp;O bhavcopy, updated every weekday evening. Not live. PCR is one sentiment gauge, not a buy or sell signal; for study and practice only.</div>
+    </div>
     <datalist id="scrSyms"></datalist>
   </section>
 
@@ -718,7 +762,7 @@
   const kindOf = t => t.seg === "OPT" ? optOf(t) : TERM[t.term] || "";
   const typeName = t => ({ OPT: "Options", EQ: "Stock", FUT: "Futures" }[t.seg] || t.seg) + (kindOf(t) ? " " + kindOf(t) : "");
   $("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showTab(b.dataset.v); });
-  const JOURNAL = ["add", "list", "stats"], CALCS = { pos: "Position size", rr: "Risk : reward", opt: "Option P&L", sip: "SIP calculator", lump: "Lump sum calculator", step: "Step-up SIP calculator", scr: "Stock screener", piv: "Pivot points & CPR", fib: "Fibonacci levels", em: "Expected move", atr: "ATR stop loss" };
+  const JOURNAL = ["add", "list", "stats"], CALCS = { pos: "Position size", rr: "Risk : reward", opt: "Option P&L", sip: "SIP calculator", lump: "Lump sum calculator", step: "Step-up SIP calculator", scr: "Stock screener", piv: "Pivot points & CPR", fib: "Fibonacci levels", em: "Expected move", atr: "ATR stop loss", pcr: "Put Call Ratio (PCR)" };
   const VIEWS = ["home", ...JOURNAL, ...Object.keys(CALCS)];
   // ---------- Premium access (access code) ----------
   // Codes live on the Stock Market Guru Ji server (a Cloudflare Worker); the owner makes them from
@@ -968,6 +1012,7 @@
     JOURNAL.forEach(k => $("p-" + k).hidden = locked || k !== v);
     $("p-calc").hidden = !isC;
     if ((v === "scr" || v === "piv" || v === "atr") && !SCR) loadScr();
+    if (v === "pcr" && !PCR) loadPcr();
     Object.keys(CALCS).forEach(k => $("c-" + k).hidden = k !== v);
     $("viewTitle").textContent = isJ ? "Trading Journal" : isC ? CALCS[v] : "";
     if (isJ) seg("tabs", v);
@@ -1692,6 +1737,82 @@
   document.querySelectorAll(".acin").forEach(el => el.addEventListener("input", acalc));
   ["fDir", "aDir"].forEach(id => $(id).addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; seg(id, b.dataset.v); acalc(); }));
   $("pM").addEventListener("change", acalc);
+
+  // ---------- Put Call Ratio (end-of-day index data + calculator) ----------
+  const PCR_URL = "https://raw.githubusercontent.com/sachingrover07/trading-journal/screener-data/pcr.json";
+  let PCR = null;
+  const big = n => { const a = Math.abs(n); return a >= 1e7 ? fmt(n / 1e7) + " Cr" : a >= 1e5 ? fmt(n / 1e5) + " L" : fmt(n); };
+  const sgn = n => (n > 0 ? "+" : n < 0 ? "−" : "") + big(Math.abs(n));
+  function pcrRead(p) {
+    if (p < 0.5) return ["Very low", "r", "Far more call OI than put OI. Traders often read this as very bearish sentiment. Extreme readings sometimes come before a bounce."];
+    if (p < 0.8) return ["Low", "r", "More call OI than put OI. Traders often read this as bearish sentiment: call writers expect resistance to hold."];
+    if (p <= 1.2) return ["Neutral", "n", "Put and call OI are fairly balanced. Often read as a sideways or undecided market."];
+    if (p <= 1.5) return ["High", "g", "More put OI than call OI. Traders often read this as bullish sentiment: put writers expect support to hold."];
+    return ["Very high", "g", "Far more put OI than call OI. Traders often read this as very bullish sentiment. Extreme readings sometimes come before a pullback."];
+  }
+  const pcrHead = (p, lb) => { const [t, c, d] = pcrRead(p); return `<div class="pcrbig"><div class="v">${p.toFixed(2)}</div><div><div class="lb">${lb}</div><span class="tag ${c}">${t}</span></div></div>
+    <div class="gauge"><i style="left:${Math.min(p, 2) / 2 * 100}%"></i></div><div class="gscale"><span>0</span><span>0.5</span><span>1.0</span><span>1.5</span><span>2+</span></div>
+    <p style="margin:10px 0 0;font-size:14px">${d}</p>`; };
+  async function loadPcr() {
+    try { const c = JSON.parse(localStorage.getItem("tj_pcr") || "null"); if (c && !PCR) { PCR = c; renderPcr(true); } } catch { }
+    try {
+      const res = await fetch(PCR_URL + "?t=" + Math.floor(Date.now() / 600000), { cache: "no-cache" });
+      if (!res.ok) throw new Error("http");
+      PCR = await res.json();
+      try { localStorage.setItem("tj_pcr", JSON.stringify(PCR)); } catch { }
+      renderPcr(false);
+    } catch { if (!PCR) $("pcrAsof").innerHTML = note("⚠️ Could not load the PCR data. Please check your internet and try again, or use the PCR calculator."); }
+  }
+  function pcrChart(h) {
+    const pts = h.filter(x => x[1] !== null).slice(-40); if (pts.length < 2) return "";
+    const W = 600, H = 150, pad = 26, vs = pts.map(x => x[1]), lo = Math.min(0.6, ...vs) - 0.05, hi = Math.max(1.4, ...vs) + 0.05;
+    const X = i => pad + i * (W - pad - 6) / (pts.length - 1), Y = v => 8 + (hi - v) / (hi - lo) * (H - 30);
+    const line = pts.map((x, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(x[1]).toFixed(1)}`).join("");
+    const grid = [0.7, 1, 1.3].filter(v => v > lo && v < hi).map(v => `<line x1="${pad}" x2="${W - 6}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 1 ? "#94a3b8" : "#e2e8f0"}" stroke-dasharray="4 4"/><text x="2" y="${Y(v) + 4}" font-size="11" fill="#64748b">${v.toFixed(1)}</text>`).join("");
+    const last = pts[pts.length - 1];
+    return `<svg class="pchart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="PCR over the last ${pts.length} trading days">${grid}
+      <path d="${line}" fill="none" stroke="#6d28d9" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+      <circle cx="${X(pts.length - 1)}" cy="${Y(last[1])}" r="4" fill="#6d28d9"/>
+      <text x="${pad}" y="${H - 4}" font-size="11" fill="#64748b">${niceDate(pts[0][0])}</text><text x="${W - 6}" y="${H - 4}" font-size="11" fill="#64748b" text-anchor="end">${niceDate(last[0])}</text></svg>`;
+  }
+  function renderPcr(cached) {
+    if (!PCR) return;
+    const k = segVal("pcrIdx"), d = PCR.idx && PCR.idx[k];
+    $("pcrAsof").textContent = `Data as of ${niceDate(PCR.asof)} close (end of day, not live)${cached ? " · updating…" : ""}`;
+    if (!d || d.pcr === null) { $("pcrBody").innerHTML = note("ℹ️ No data for this index yet."); return; }
+    const h = d.hist || [], prev = h.length > 1 ? h[h.length - 2][1] : null;
+    const ch = prev !== null && prev !== undefined ? d.pcr - prev : null;
+    const mx = Math.max(1, ...d.strikes.map(r => Math.max(r[1], r[2])));
+    const oi = d.strikes.map(r => `<div class="oirow${r[0] === d.atm ? " atm" : ""}"><div class="c"><i style="width:${r[1] / mx * 100}%"></i><span>${big(r[1])}</span></div><div class="k">${fmt(r[0])}</div><div class="p"><i style="width:${r[2] / mx * 100}%"></i><span>${big(r[2])}</span></div></div>`).join("");
+    const days = h.slice(-7).reverse().map((x, i, a) => { const p = a[i + 1]; const c = p && x[1] !== null && p[1] !== null ? x[1] - p[1] : null;
+      return `<tr><td>${niceDate(x[0])}</td><td><b>${x[1] === null ? "–" : x[1].toFixed(2)}</b></td><td class="${c === null ? "" : c >= 0 ? "up" : "dn"}">${c === null ? "–" : (c >= 0 ? "+" : "") + c.toFixed(2)}</td><td>${x[3] ? fmt(x[3]) : "–"}</td></tr>`; }).join("");
+    $("pcrBody").innerHTML = pcrHead(d.pcr, `${k} PCR · all expiries${ch !== null ? ` · <b class="${ch >= 0 ? "up" : "dn"}">${ch >= 0 ? "+" : ""}${ch.toFixed(2)}</b> vs previous day` : ""}`) + `
+      <div class="pgrid">
+        <div><small>Nearest expiry PCR (${niceDate(d.expiry)})</small><b>${d.pcr_near === null ? "–" : d.pcr_near.toFixed(2)}</b></div>
+        <div><small>${k} close</small><b>${d.spot ? fmt(d.spot) : "–"}</b></div>
+        <div><small>Total put OI</small><b>${big(d.pe_oi)}</b><em class="${d.pe_chg >= 0 ? "up" : "dn"}">${sgn(d.pe_chg)}</em></div>
+        <div><small>Total call OI</small><b>${big(d.ce_oi)}</b><em class="${d.ce_chg >= 0 ? "up" : "dn"}">${sgn(d.ce_chg)}</em></div>
+        <div><small>Highest put OI strike</small><b class="up">${fmt(d.max_pe[0])}</b></div>
+        <div><small>Highest call OI strike</small><b class="dn">${fmt(d.max_ce[0])}</b></div>
+        <div style="grid-column:1/-1"><small>Max pain (nearest expiry)</small><b>${fmt(d.max_pain)}</b></div>
+      </div>
+      <div class="rules">Traders often watch the highest put OI strike as a support zone and the highest call OI strike as a resistance zone. Max pain is the strike where option buyers as a group would lose the most at expiry.</div>
+      <div class="grp" style="margin:16px 0 0">PCR trend</div>${pcrChart(h)}
+      <table class="ptab"><tr><th>Date</th><th>PCR</th><th>Change</th><th>${k} close</th></tr>${days}</table>
+      <div class="grp" style="margin:16px 0 0">Open interest by strike · ${niceDate(d.expiry)} expiry</div>
+      <div class="oihead"><span>Call OI</span><span>Strike</span><span>Put OI</span></div>${oi}
+      <div class="rules" style="margin-top:6px">Highlighted strike is nearest to the close. OI is shown in units (L = lakh, Cr = crore).</div>`;
+  }
+  $("pcrIdx").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; seg("pcrIdx", b.dataset.v); renderPcr(false); });
+  $("pcrMode").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; seg("pcrMode", b.dataset.v); $("pcrEod").hidden = b.dataset.v !== "eod"; $("pcrCalc").hidden = b.dataset.v !== "calc"; });
+  function pcrCalc() {
+    const po = num("qPOI"), co = num("qCOI"), pv = num("qPV"), cv = num("qCV");
+    if (po && co && po > 0 && co > 0) {
+      const p = po / co, vp = pv && cv ? pv / cv : null;
+      $("pcrOut").innerHTML = pcrHead(p, "PCR (open interest)") + (vp !== null ? `<div class="pgrid"><div style="grid-column:1/-1"><small>Volume PCR (today's trading activity)</small><b>${vp.toFixed(2)}</b></div></div><div class="rules">OI PCR shows positions still open. Volume PCR shows only today's buying and selling, so it moves around much more.</div>` : "");
+    } else $("pcrOut").innerHTML = (po !== null && po <= 0) || (co !== null && co <= 0) ? note("❌ OI must be more than zero.") : "Enter total put OI and total call OI.";
+  }
+  document.querySelectorAll(".pcin").forEach(el => el.addEventListener("input", pcrCalc));
 
   function calc() {
     const cap = num("cCap"), risk = num("cRisk"), e = num("cEntry"), sl = num("cSL"), lot = num("cLot") || 1;

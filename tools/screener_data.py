@@ -74,6 +74,12 @@ def save_hist(folder, h):
 def update_hist(h):
     """Add every trading day after the last one we have, up to today (IST)."""
     today = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=5, minutes=30)).date()
+    # NSE sometimes puts out an incomplete file first. If the last stored day is much smaller
+    # than the day before it, drop it so it is downloaded again.
+    if len(h["days"]) >= 2 and len(h["days"][-1]) < 0.9 * len(h["days"][-2]):
+        print(f"dropping incomplete day {h['dates'][-1]} ({len(h['days'][-1])} stocks)")
+        h["dates"].pop(); h["days"].pop()
+        h["last_full"] = {s: v + [None, None] for s, v in h["days"][-1].items()}
     last = dt.date.fromisoformat(h["dates"][-1]) if h["dates"] else today - dt.timedelta(days=BACKFILL_DAYS)
     d, added = last + dt.timedelta(days=1), 0
     while d <= today:
@@ -81,6 +87,9 @@ def update_hist(h):
             text = get(BHAV.format(d.strftime("%d%m%Y")))
             if text and "SYMBOL" in text[:200]:
                 day = read_bhav(text)
+                if len(day) < 0.9 * (len(h["days"][-1]) if h["days"] else 0):
+                    print(f"skipping incomplete file for {d} ({len(day)} stocks); will try again on the next run")
+                    break
                 if len(day) > 500:
                     h["dates"].append(d.isoformat())
                     # keep only what the indicators need: close, high, low, volume, delivery %
