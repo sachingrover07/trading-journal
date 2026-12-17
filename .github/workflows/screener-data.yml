@@ -1,0 +1,50 @@
+# Refreshes the free end-of-day screener data every weekday evening.
+# The data lives on its own branch "screener-data" as a single commit (replaced each day),
+# so the main branch and the website history stay small.
+name: Screener data
+
+on:
+  schedule:
+    - cron: "45 13 * * 1-5"   # 7:15 pm IST, after NSE publishes the day's file
+    - cron: "30 16 * * 1-5"   # 10:00 pm IST, second try if the file was late
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: screener-data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get the current data
+        run: |
+          mkdir -p out
+          if git ls-remote --exit-code origin screener-data >/dev/null 2>&1; then
+            git fetch --depth=1 origin screener-data
+            git show origin/screener-data:hist.json.gz > out/hist.json.gz || true
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build screener.json
+        run: python tools/screener_data.py out
+
+      - name: Publish to the screener-data branch
+        run: |
+          cd out
+          git init -q -b screener-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          echo "End-of-day data for the screener. Rebuilt every weekday; this branch is replaced each time." > README.md
+          git add hist.json.gz screener.json README.md
+          git commit -q -m "Screener data $(date -u +%F)"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screener-data
