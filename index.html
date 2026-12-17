@@ -1012,16 +1012,22 @@
   onChip("symChips", v => { const t = recent().find(x => x.sym === v); if (t) fillFrom(t); });
   // ---------- Popup: how did the trade end? ----------
   function openSheet(html) { $("sheetBody").innerHTML = html; $("sheet").hidden = false; }
-  function closeSheet() { $("sheet").hidden = true; $("sheetBody").innerHTML = ""; }
+  let sheetPending = false; // true while a new trade waits for its popup answer
+  function closeSheet() {
+    const wasPending = sheetPending; sheetPending = false;
+    $("sheet").hidden = true; $("sheetBody").innerHTML = "";
+    if (wasPending) hint("formHint", "Not saved yet. Tap Save trade and choose how the trade ended.", "err");
+  }
   $("sheetX").onclick = closeSheet;
   $("sheet").addEventListener("click", e => { if (e.target.id === "sheet") closeSheet(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("sheet").hidden) closeSheet(); });
   const tradeLine = t => `${esc(t.sym)} · ${t.side === "BUY" ? "Buy" : "Sell"} · Qty ${fmt(t.qty)} @ ₹${fmt(t.entry)}`;
   // Ask how an open trade ended. fresh = it was just saved; typing = open straight at the price box.
   function askOutcome(t, fresh, typing) {
+    sheetPending = false;
     const R = (p) => (p - t.entry) * t.qty * (t.side === "SELL" ? -1 : 1);
     openSheet(`
-      <div class="sk">${fresh ? "✓ Trade saved" : "Close trade"}</div>
+      <div class="sk" style="${fresh ? "color:var(--blue)" : ""}">${fresh ? "One last step" : "Close trade"}</div>
       <h3 id="sheetTitle">${esc(t.sym)}</h3>
       <div class="sub">${tradeLine(t)}</div>
       <div class="q">How did this trade end?</div>
@@ -1029,23 +1035,31 @@
       ${t.sl ? `<button class="ob sl" data-o="sl" type="button"><span class="e">🛑</span><span><b>Stop loss hit</b><small>Exit at ₹${fmt(t.sl)} · about ${rs(R(t.sl))}</small></span></button>` : ""}
       <button class="ob" data-o="x" type="button"><span class="e">✍️</span><span><b>Exited at another price</b><small>Type your exit price</small></span></button>
       <div id="exBox" hidden><div class="exrow"><input id="exIn" inputmode="decimal" placeholder="Exit price ₹" aria-label="Exit price"><button class="btn small" id="exSave" type="button">Close</button></div><div class="hint" id="exHint"></div></div>
-      <button class="later" data-o="later" type="button">${fresh ? "Still open · I will update it later" : "Cancel"}</button>`);
+      <button class="later" data-o="later" type="button">${fresh ? "Trade still running · save it as open" : "Cancel"}</button>`);
     const showBox = () => { $("exBox").hidden = false; $("exIn").focus(); };
     const saveEx = () => {
       const v = $("exIn").value.replace(/[,₹\s]/g, ""), x = Number(v);
       if (v === "" || isNaN(x) || x < 0) return hint("exHint", "Please enter a valid exit price.", "err");
-      closeTrade(t.id, x, "Exited");
+      finish(x, "Exited");
+    };
+    // fresh: the trade is not saved yet, so save it now with this exit. Otherwise close the saved trade.
+    const finish = (x, why) => {
+      if (!fresh) return closeTrade(t.id, x, why);
+      t.exit = x; if (t.autoChg) t.charges = estCharges(t);
+      commitNew(t); showResult(t, why);
     };
     $("sheetBody").querySelectorAll("[data-o]").forEach(b => b.onclick = () => {
       const o = b.dataset.o;
-      if (o === "tgt") closeTrade(t.id, t.tgt, "Target hit");
-      else if (o === "sl") closeTrade(t.id, t.sl, "Stop loss hit");
+      if (o === "tgt") finish(t.tgt, "Target hit");
+      else if (o === "sl") finish(t.sl, "Stop loss hit");
       else if (o === "x") showBox();
-      else { closeSheet(); if (fresh) toast("Saved as an open trade"); }
+      else if (fresh) { commitNew(t); closeSheet(); hint("formHint", "✓ Saved as an open trade. Close it from Open trades when it ends.", "ok"); toast("Saved as an open trade"); }
+      else closeSheet();
     });
     $("exSave").onclick = saveEx;
     $("exIn").addEventListener("keydown", e => { if (e.key === "Enter") saveEx(); });
     if (typing) showBox();
+    sheetPending = fresh;
   }
   // Show the result of a closed trade.
   function showResult(t, why) {
@@ -1111,6 +1125,8 @@
     if (!t.sym) miss.push("symbol"); if (!t.qty) miss.push("quantity"); if (t.entry === null) miss.push("entry price");
     if (miss.length) return hint("formHint", "Please fill in: " + miss.join(", "), "err");
     if ([t.qty, t.entry, t.exit, t.sl, t.tgt, t.charges].some(v => v !== null && (isNaN(v) || v < 0))) return hint("formHint", "Please enter valid numbers only.", "err");
+    // A new trade with no exit price is saved only after the popup answer (target, stop loss, exit price or still open).
+    if (!editId && !isClosed(t)) { hint("formHint", ""); return askOutcome(t, true, false); }
     const all = load(), i = all.findIndex(x => x.id === t.id);
     if (i >= 0) all[i] = t; else all.push(t);
     save(all);
@@ -1119,8 +1135,13 @@
     renderSetups(); renderToday();
     if (was) showTab("list");
     else if (isClosed(t)) showResult(t, "Trade saved");
-    else askOutcome(t, true, false);
   };
+  // Save a new trade from the popup, then clear the form.
+  function commitNew(t) {
+    sheetPending = false;
+    const all = load(); all.push(t); save(all);
+    resetForm(); renderSetups(); renderToday();
+  }
   function editTrade(id) {
     const t = load().find(x => x.id === id); if (!t) return;
     showTab("add"); editId = id;
