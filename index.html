@@ -141,6 +141,27 @@
   .cb { font:inherit; font-size:13px; font-weight:700; padding:7px 11px; border-radius:9px; border:1px solid #cbd5e1; background:#fff; color:var(--navy); cursor:pointer; }
   .cb.sl { border-color:#fecaca; background:var(--red-soft); color:#b91c1c; } .cb.tg { border-color:#bbf7d0; background:var(--green-soft); color:#166534; }
   .otr:first-child { border-top:0; } .otr div { flex:1; min-width:0; } .otr .t2 { font-size:12.5px; color:var(--muted); }
+  /* Popup (bottom sheet on phones, centred box on wide screens) */
+  .sheet-bg { position:fixed; inset:0; background:rgba(15,23,42,.55); z-index:60; display:flex; align-items:flex-end; justify-content:center; animation:fade .18s ease; }
+  .sheet { position:relative; background:#fff; width:100%; max-width:440px; border-radius:22px 22px 0 0; padding:22px 20px calc(22px + env(safe-area-inset-bottom)); box-shadow:0 -10px 40px rgba(0,0,0,.25); animation:sheetUp .24s cubic-bezier(.2,.8,.2,1); max-height:90vh; overflow:auto; }
+  @media (min-width:600px) { .sheet-bg { align-items:center; } .sheet { border-radius:20px; } }
+  @keyframes sheetUp { from { transform:translateY(40px); opacity:0; } to { transform:none; opacity:1; } }
+  @keyframes fade { from { opacity:0; } to { opacity:1; } }
+  .sheet .sx { position:absolute; top:10px; right:12px; width:34px; height:34px; border-radius:50%; border:0; background:#f1f5f9; color:#475569; font-size:20px; line-height:1; cursor:pointer; }
+  .sheet .sk { font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--green); }
+  .sheet h3 { margin:4px 0 4px; font-size:20px; color:var(--navy); padding-right:30px; }
+  .sheet .sub { font-size:13.5px; color:var(--muted); margin-bottom:14px; }
+  .sheet .q { font-weight:800; color:var(--ink); margin:4px 0 10px; }
+  .ob { display:flex; align-items:center; gap:12px; width:100%; text-align:left; font:inherit; padding:13px 14px; margin:8px 0; border-radius:14px; border:1.5px solid #cbd5e1; background:#fff; cursor:pointer; color:var(--navy); }
+  .ob .e { font-size:24px; } .ob b { display:block; font-size:16px; } .ob small { color:var(--muted); font-size:12.5px; }
+  .ob.tg { border-color:#86efac; background:var(--green-soft); } .ob.tg b { color:#166534; }
+  .ob.sl { border-color:#fca5a5; background:var(--red-soft); } .ob.sl b { color:#b91c1c; }
+  .ob:active { transform:scale(.98); }
+  .exrow { display:flex; gap:8px; margin:6px 0 4px; } .exrow input { flex:1; font-size:17px; font-weight:700; }
+  .later { display:block; width:100%; margin-top:10px; background:none; border:0; font:inherit; font-size:14px; color:var(--muted); text-decoration:underline; cursor:pointer; padding:8px; }
+  .res { text-align:center; padding:6px 0 2px; } .res .big { font-size:46px; line-height:1; margin:4px 0 6px; }
+  .res .amt { font-size:34px; font-weight:900; margin:6px 0 2px; } .res .amt.p { color:var(--green); } .res .amt.l { color:var(--red); }
+  .res .btn { width:100%; margin-top:16px; }
   .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--navy); color:#fff; padding:10px 18px; border-radius:20px; font-size:14px; z-index:50; box-shadow:0 10px 30px rgba(0,0,0,.2); }
   .foot { text-align:center; margin-top:10px; }
   .foot a { color:var(--blue); }
@@ -445,6 +466,7 @@
     <button class="btn alt small" id="installBtn" hidden style="margin-top:10px">Install app</button>
   </div>
 </main>
+<div class="sheet-bg" id="sheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><button class="sx" id="sheetX" type="button" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -965,19 +987,68 @@
   }
   $("repeatBtn").onclick = () => { const t = recent()[0]; if (t) fillFrom(t); };
   onChip("symChips", v => { const t = recent().find(x => x.sym === v); if (t) fillFrom(t); });
-  // Close an open trade in one tap: only the exit price is asked.
-  // Close an open trade: at the stop loss, at the target (1 tap), or at a price you type.
+  // ---------- Popup: how did the trade end? ----------
+  function openSheet(html) { $("sheetBody").innerHTML = html; $("sheet").hidden = false; }
+  function closeSheet() { $("sheet").hidden = true; $("sheetBody").innerHTML = ""; }
+  $("sheetX").onclick = closeSheet;
+  $("sheet").addEventListener("click", e => { if (e.target.id === "sheet") closeSheet(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("sheet").hidden) closeSheet(); });
+  const tradeLine = t => `${esc(t.sym)} · ${t.side === "BUY" ? "Buy" : "Sell"} · Qty ${fmt(t.qty)} @ ₹${fmt(t.entry)}`;
+  // Ask how an open trade ended. fresh = it was just saved; typing = open straight at the price box.
+  function askOutcome(t, fresh, typing) {
+    const R = (p) => (p - t.entry) * t.qty * (t.side === "SELL" ? -1 : 1);
+    openSheet(`
+      <div class="sk">${fresh ? "✓ Trade saved" : "Close trade"}</div>
+      <h3 id="sheetTitle">${esc(t.sym)}</h3>
+      <div class="sub">${tradeLine(t)}</div>
+      <div class="q">How did this trade end?</div>
+      ${t.tgt ? `<button class="ob tg" data-o="tgt" type="button"><span class="e">🎯</span><span><b>Target hit</b><small>Exit at ₹${fmt(t.tgt)} · about ${rs(R(t.tgt))}</small></span></button>` : ""}
+      ${t.sl ? `<button class="ob sl" data-o="sl" type="button"><span class="e">🛑</span><span><b>Stop loss hit</b><small>Exit at ₹${fmt(t.sl)} · about ${rs(R(t.sl))}</small></span></button>` : ""}
+      <button class="ob" data-o="x" type="button"><span class="e">✍️</span><span><b>Exited at another price</b><small>Type your exit price</small></span></button>
+      <div id="exBox" hidden><div class="exrow"><input id="exIn" inputmode="decimal" placeholder="Exit price ₹" aria-label="Exit price"><button class="btn small" id="exSave" type="button">Close</button></div><div class="hint" id="exHint"></div></div>
+      <button class="later" data-o="later" type="button">${fresh ? "Still open · I will update it later" : "Cancel"}</button>`);
+    const showBox = () => { $("exBox").hidden = false; $("exIn").focus(); };
+    const saveEx = () => {
+      const v = $("exIn").value.replace(/[,₹\s]/g, ""), x = Number(v);
+      if (v === "" || isNaN(x) || x < 0) return hint("exHint", "Please enter a valid exit price.", "err");
+      closeTrade(t.id, x, "Exited");
+    };
+    $("sheetBody").querySelectorAll("[data-o]").forEach(b => b.onclick = () => {
+      const o = b.dataset.o;
+      if (o === "tgt") closeTrade(t.id, t.tgt, "Target hit");
+      else if (o === "sl") closeTrade(t.id, t.sl, "Stop loss hit");
+      else if (o === "x") showBox();
+      else { closeSheet(); if (fresh) toast("Saved as an open trade"); }
+    });
+    $("exSave").onclick = saveEx;
+    $("exIn").addEventListener("keydown", e => { if (e.key === "Enter") saveEx(); });
+    if (typing) showBox();
+  }
+  // Show the result of a closed trade.
+  function showResult(t, why) {
+    const p = pnl(t), win = p >= 0;
+    const icon = why === "Target hit" ? "🎯" : why === "Stop loss hit" ? "🛑" : win ? "✅" : "📉";
+    const msg = why === "Stop loss hit" ? "Good discipline: you respected your stop loss." : win ? "Well done. Note what worked in this trade." : "A loss is part of trading. Note the lesson for next time.";
+    openSheet(`
+      <div class="res">
+        <div class="big">${icon}</div>
+        <div class="sk" style="color:${win ? "var(--green)" : "var(--red)"}">${esc(why || "Trade saved")}</div>
+        <h3 id="sheetTitle" style="padding:0">${esc(t.sym)}</h3>
+        <div class="sub" style="margin:0">${tradeLine(t)} → ₹${fmt(t.exit)}</div>
+        <div class="amt ${win ? "p" : "l"}">${win ? "+" : ""}${rs(p)}</div>
+        <div class="sub">${win ? "Profit" : "Loss"}${t.charges ? ` after ${rs(t.charges)} charges` : ""}</div>
+        <div class="rules">${msg}</div>
+        <button class="btn" id="resOk" type="button">Done</button>
+      </div>`);
+    $("resOk").onclick = closeSheet;
+  }
+  // Close an open trade: at the stop loss, at the target, or at a price typed in the popup.
   function closeTrade(id, price, why) {
     const all = load(), t = all.find(x => x.id === id); if (!t) return;
-    let x = price;
-    if (x === undefined) {
-      const v = prompt(`Exit price for ${t.sym} (entry ₹${fmt(t.entry)})`); if (v === null) return;
-      x = Number(v.replace(/[,₹\s]/g, ""));
-      if (v.trim() === "" || isNaN(x) || x < 0) return toast("Please enter a valid exit price");
-    }
-    t.exit = x;
+    if (price === undefined) return askOutcome(t, false, !t.sl && !t.tgt);
+    t.exit = price;
     if (t.autoChg || !t.charges) { t.autoChg = true; t.charges = estCharges(t); }
-    save(all); toast(`${why ? why + ": " : ""}closed ${t.sym}. P&L ${rs(pnl(t))}`);
+    save(all); showResult(t, why);
     renderToday(); if (!$("p-list").hidden) renderList();
   }
   const closeBtns = t => (t.sl ? `<button type="button" data-c="sl" class="cb sl">SL hit ₹${fmt(t.sl)}</button>` : "") +
@@ -986,7 +1057,7 @@
   function wireClose(el, t) {
     el.querySelectorAll("[data-c]").forEach(b => b.onclick = () => {
       const c = b.dataset.c;
-      if (c === "sl") closeTrade(t.id, t.sl, "SL hit"); else if (c === "tgt") closeTrade(t.id, t.tgt, "Target hit"); else closeTrade(t.id);
+      if (c === "sl") closeTrade(t.id, t.sl, "Stop loss hit"); else if (c === "tgt") closeTrade(t.id, t.tgt, "Target hit"); else askOutcome(t, false, false);
     });
   }
   function renderOpen() {
@@ -1024,6 +1095,8 @@
     hint("formHint", isClosed(t) ? `✓ Saved. P&L on this trade: ${rs(pnl(t))}${t.charges ? ` (after ${rs(t.charges)} charges)` : ""}` : "✓ Saved as an open trade. Add the exit price later.", "ok");
     renderSetups(); renderToday();
     if (was) showTab("list");
+    else if (isClosed(t)) showResult(t, "Trade saved");
+    else askOutcome(t, true, false);
   };
   function editTrade(id) {
     const t = load().find(x => x.id === id); if (!t) return;
