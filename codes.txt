@@ -1,6 +1,0 @@
-# Trading Journal access codes (Premium).
-# One code per line:  <scrambled code (SHA-256)>  <last valid date YYYY-MM-DD>  # optional note
-# Make new lines with admin.html. Delete a line to switch a code off; change the date to renew it.
-# This file is public: never write a customer's name, phone or email here.
-d7cad6eb270863d4e289cb3b42080f816a3ac34c5509d3eab3bd737e3805320e 2099-12-31  # owner
-9644b0054cb4b8bbed786c81e57474c0bb24a295c91e6fc3272fa43db87943cb 2027-01-15  # C-001

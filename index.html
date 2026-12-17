@@ -535,47 +535,62 @@
   const JOURNAL = ["add", "list", "stats"], CALCS = { pos: "Position size", rr: "Risk : reward", opt: "Option P&L", sip: "SIP calculator", lump: "Lump sum calculator", step: "Step-up SIP calculator" };
   const VIEWS = ["home", ...JOURNAL, ...Object.keys(CALCS)];
   // ---------- Premium access (access code) ----------
-  // Valid codes are listed in codes.txt as SHA-256 hashes with an expiry date, so the codes
-  // themselves are never public. Removing a line from codes.txt switches that code off.
-  const KEY_ACC = "tj_access";
+  // Codes live on the Stock Market Guru Ji server (a Cloudflare Worker); the owner makes them from
+  // Telegram. The first phone that uses a code is linked to it, so one code works on one phone.
+  const KEY_ACC = "tj_access", KEY_DEV = "tj_device";
+  const API = "https://smg-inbox.stockmarketguruji.workers.dev/check";
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   const getAcc = () => { try { return JSON.parse(localStorage.getItem(KEY_ACC) || "null"); } catch { return null; } };
-  const hasAccess = () => { const a = getAcc(); return !!(a && a.exp >= today()); };
+  const hasAccess = () => { const a = getAcc(); return !!(a && a.code && a.exp >= today()); };
   const niceDate = d => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
   const accessText = () => { const a = getAcc(); return !a ? "" : a.exp >= "2090" ? "Premium: lifetime access" : `Premium active till ${niceDate(a.exp)}`; };
   const normCode = c => c.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  async function sha256(t) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
-  async function codeList() {
-    const res = await fetch("codes.txt?t=" + Date.now(), { cache: "no-store" });
-    if (!res.ok) throw new Error("list");
-    return (await res.text()).split("\n").map(l => l.split("#")[0].trim().split(/\s+/)).filter(x => /^[0-9a-f]{64}$/.test(x[0]) && /^\d{4}-\d\d-\d\d$/.test(x[1] || "")).map(x => ({ h: x[0], exp: x[1] }));
+  const deviceId = () => {
+    let d = localStorage.getItem(KEY_DEV);
+    if (!d) { const r = crypto.getRandomValues(new Uint8Array(16)); d = "d-" + [...r].map(x => x.toString(16).padStart(2, "0")).join(""); localStorage.setItem(KEY_DEV, d); }
+    return d;
+  };
+  async function checkCode(code) {
+    const res = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, device: deviceId() }) });
+    const out = await res.json().catch(() => null);
+    if (!out) throw new Error("net");
+    return out;
   }
+  let lockNote = "";
   function lockScreen() {
     const a = getAcc();
-    $("lockTitle").textContent = a ? "Your Premium access has ended" : "Trading Journal is a Premium tool";
-    $("lockSub").textContent = a ? `It ended on ${niceDate(a.exp)}. Enter a new code to continue.` : "Enter your access code to unlock it.";
+    const ended = a && a.code && a.exp < today();
+    $("lockTitle").textContent = ended ? "Your Premium access has ended" : "Trading Journal is a Premium tool";
+    $("lockSub").textContent = lockNote || (ended ? `It ended on ${niceDate(a.exp)}. Renew to continue; your trades are safe.`
+      : a && !a.code ? "We have upgraded the journal. Please enter your access code once more." : "Enter your access code to unlock it.");
     $("lockBackup").hidden = !load().length;
   }
+  const codeError = out =>
+    out.error === "device" ? "This code is already in use on another phone. Each code works on one phone only. Changed your phone? Contact us and we will move it."
+    : out.error === "expired" ? `This code ended on ${niceDate(out.exp)}. Contact us to renew it.`
+    : out.error === "slow" ? "Too many tries. Please wait a while and try again."
+    : "This code is not valid. Check it, or contact us for a new one.";
   async function tryCode() {
     const c = normCode($("codeIn").value);
-    if (c.length < 8) return hint("codeHint", "Please enter the full code, for example SMG-AB12-CD34.");
+    if (c.length !== 11) return hint("codeHint", "Please enter the full code, for example SMG-AB12-CD34.");
     hint("codeHint", "Checking…");
     try {
-      const h = await sha256(c), m = (await codeList()).find(x => x.h === h);
-      if (!m) return hint("codeHint", "This code is not valid. Check it, or contact us for a new one.");
-      if (m.exp < today()) return hint("codeHint", `This code ended on ${niceDate(m.exp)}. Contact us to renew.`);
-      localStorage.setItem(KEY_ACC, JSON.stringify({ h, exp: m.exp }));
-      $("codeIn").value = ""; hint("codeHint", "");
+      const out = await checkCode(c);
+      if (!out.ok) return hint("codeHint", codeError(out));
+      localStorage.setItem(KEY_ACC, JSON.stringify({ code: c, exp: out.exp }));
+      $("codeIn").value = ""; hint("codeHint", ""); lockNote = "";
       toast("Unlocked. Welcome to Premium!");
       render(JOURNAL.includes(location.hash.slice(1)) ? location.hash.slice(1) : "add");
     } catch { hint("codeHint", "Could not check the code. Please connect to the internet and try again."); }
   }
-  // Re-check a saved code when online, so renewals and switched-off codes take effect.
+  // Re-check the saved code when online, so renewals, switched-off codes and phone moves take effect.
   async function recheckAccess() {
-    const a = getAcc(); if (!a) return;
+    const a = getAcc(); if (!a || !a.code) return;
     try {
-      const m = (await codeList()).find(x => x.h === a.h);
-      if (!m) localStorage.removeItem(KEY_ACC); else if (m.exp !== a.exp) localStorage.setItem(KEY_ACC, JSON.stringify({ h: a.h, exp: m.exp }));
+      const out = await checkCode(a.code);
+      if (out.ok) { if (out.exp !== a.exp) localStorage.setItem(KEY_ACC, JSON.stringify({ code: a.code, exp: out.exp })); }
+      else if (out.error === "expired") localStorage.setItem(KEY_ACC, JSON.stringify({ code: a.code, exp: out.exp }));
+      else if (out.error === "invalid" || out.error === "device") { localStorage.removeItem(KEY_ACC); lockNote = out.error === "device" ? "Your code is now linked to another phone. Contact us if this is a mistake." : "Your access code is no longer active. Contact us for help."; }
       render(location.hash.slice(1) || "home");
     } catch { /* offline: keep the saved expiry */ }
   }
