@@ -162,6 +162,7 @@
   .res { text-align:center; padding:6px 0 2px; } .res .big { font-size:46px; line-height:1; margin:4px 0 6px; }
   .res .amt { font-size:34px; font-weight:900; margin:6px 0 2px; } .res .amt.p { color:var(--green); } .res .amt.l { color:var(--red); }
   .res .btn { width:100%; margin-top:16px; }
+  .chip:focus-visible { outline:3px solid #93c5fd; outline-offset:2px; }
   .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--navy); color:#fff; padding:10px 18px; border-radius:20px; font-size:14px; z-index:50; box-shadow:0 10px 30px rgba(0,0,0,.2); }
   .foot { text-align:center; margin-top:10px; }
   .foot a { color:var(--blue); }
@@ -245,7 +246,7 @@
   <section id="p-add">
     <div class="card">
       <h2 id="formTitle">New trade</h2>
-      <div class="kbd">⌨️ Press Enter to go to the next box. On CE/PE or Buy/Sell use ← → to change. Qty: type 2L for 2 lots.</div>
+      <div class="kbd">⌨️ Press Enter to go to the next box. On CE/PE, Buy/Sell, Setup and Mindset use ← → to pick. Enter on Mindset saves the trade. Qty: type 2L for 2 lots.</div>
       <button class="btn alt quick" id="repeatBtn" type="button" hidden></button>
       <div class="row">
         <div><label for="fDate">Date</label><input id="fDate" type="date"></div>
@@ -284,7 +285,7 @@
       </div>
       <div class="kbd" id="chgInfo" style="margin:6px 0 0"></div>
       <label for="fSetup">Setup / strategy</label>
-      <input id="fSetup" list="setupList" autocomplete="off" placeholder="e.g. Breakout">
+      <input id="fSetup" autocomplete="off" placeholder="e.g. Breakout · use ← → to pick">
       <div class="chips" id="setupChips"></div>
       <label>Mindset</label>
       <input type="hidden" id="fMood">
@@ -919,15 +920,17 @@
   });
 
   // ---------- Keyboard: Enter moves to the next field ----------
-  // Symbol → CE/PE (or Intraday/Positional/Hold) → Buy/Sell → Qty → Entry → Exit → Stop loss → Charges → Setup → Notes → Save.
+  // Symbol → CE/PE (or Intraday/Positional/Hold) → Buy/Sell → Qty → Entry → Exit → Stop loss → Target → Charges → Setup → Mindset → Save.
+  // Setup and Mindset: ←/→ picks a chip, Enter moves on. Notes are optional (tap or Tab to them).
   // On a choice: ←/→ changes it, Enter keeps it and moves on; letters pick and move on (C/P, B/S, I/P/H).
-  const ORDER = ["sym", "opt", "term", "fExp", "side", "fQty", "fEntry", "fExit", "fSL", "fTgt", "fCharges", "fSetup", "fNote", "save"];
+  const ORDER = ["sym", "opt", "term", "fExp", "side", "fQty", "fEntry", "fExit", "fSL", "fTgt", "fCharges", "fSetup", "mood", "save"];
   const focusSeg = id => { const b = $(id).querySelector("button.on:not([hidden])") || $(id).querySelector("button:not([hidden])"); if (b) b.focus(); };
   function nextFrom(step) {
     let i = ORDER.indexOf(step) + 1;
     while ((ORDER[i] === "opt" && $("optBox").hidden) || (ORDER[i] === "term" && $("termBox").hidden) || (ORDER[i] === "fExp" && ($("expBox").hidden || $("fExp").hidden))) i++;
     const k = ORDER[i];
     if (k === "opt") focusSeg("fOpt"); else if (k === "term") focusSeg("fTerm"); else if (k === "side") focusSeg("fSide");
+    else if (k === "mood") { const b = $("moodChips").querySelector(".chip.on") || $("moodChips").querySelector(".chip"); if (b) b.focus(); }
     else if (k === "save") { $("saveTrade").click(); if (!$("fSym").value) $("fSym").focus(); }
     else { $(k).focus(); if ($(k).select) $(k).select(); }
   }
@@ -956,6 +959,26 @@
     if (m && lot) { $("fQty").value = Number(m[1]) * lot; renderLotChips(); }
   }
   $("fQty").addEventListener("change", expandLots);
+  // Setup: arrows step through the setup chips (the box shows the picked one).
+  $("fSetup").addEventListener("keydown", e => {
+    if (!["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"].includes(e.key)) return;
+    const vals = [...$("setupChips").querySelectorAll(".chip")].map(b => b.dataset.v); if (!vals.length) return;
+    e.preventDefault();
+    const fwd = e.key === "ArrowRight" || e.key === "ArrowDown", i = vals.indexOf($("fSetup").value.trim());
+    $("fSetup").value = vals[i < 0 ? (fwd ? 0 : vals.length - 1) : (i + (fwd ? 1 : vals.length - 1)) % vals.length];
+    renderSetupChips();
+  });
+  // Mindset: arrows pick a mood, Enter saves the trade.
+  $("moodChips").addEventListener("keydown", e => {
+    const bs = [...$("moodChips").querySelectorAll(".chip")], i = bs.indexOf(document.activeElement);
+    if (i < 0) return;
+    if (["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"].includes(e.key)) {
+      e.preventDefault();
+      const fwd = e.key === "ArrowRight" || e.key === "ArrowDown", cur = bs.findIndex(b => b.classList.contains("on"));
+      const n = cur < 0 ? (fwd ? 0 : bs.length - 1) : (cur + (fwd ? 1 : bs.length - 1)) % bs.length;
+      setMood(bs[n].dataset.v); $("moodChips").querySelectorAll(".chip")[n].focus();
+    } else if (e.key === "Enter") { e.preventDefault(); nextFrom("mood"); }
+  });
   ["fExp", "fQty", "fEntry", "fExit", "fSL", "fTgt", "fCharges", "fSetup"].forEach(id => $(id).addEventListener("keydown", e => {
     if (e.key !== "Enter") return;
     e.preventDefault(); if (id === "fQty") expandLots(); nextFrom(id);
