@@ -107,6 +107,10 @@
   .lockc .lk svg { width:28px; height:28px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
   .lockc h2 { margin:0 0 6px; font-size:20px; color:var(--navy); } .lockc .pr { font-size:30px; font-weight:800; color:var(--navy); margin:8px 0 2px; } .lockc .pr small { font-size:14px; color:var(--muted); font-weight:600; }
   .lockc ul { text-align:left; max-width:360px; margin:14px auto; padding:0; list-style:none; font-size:14.5px; color:var(--ink); } .lockc li { padding:5px 0 5px 26px; position:relative; } .lockc li::before { content:"✓"; position:absolute; left:4px; color:var(--green); font-weight:800; }
+  .pinin { max-width:220px; margin:16px auto 6px; display:flex; gap:8px; } .pinin input { flex:1; text-align:center; font-size:22px; letter-spacing:8px; font-weight:800; }
+  .linkbtn { background:none; border:0; color:var(--blue,#1e40af); font:inherit; font-size:14px; text-decoration:underline; cursor:pointer; padding:4px; }
+  .pinbox { border-top:1px solid #e2e8f0; margin-top:14px; padding-top:12px; }
+  .pinbox .row2 { display:flex; gap:8px; flex-wrap:wrap; } .pinbox .row2 input { max-width:140px; text-align:center; letter-spacing:4px; font-weight:700; }
   .codein { display:flex; gap:8px; max-width:380px; margin:16px auto 6px; } .codein input { flex:1; text-transform:uppercase; letter-spacing:1px; font-weight:700; text-align:center; }
   .prem { display:inline-block; font-size:11px; font-weight:800; letter-spacing:.6px; background:#fde68a; color:#92400e; border-radius:6px; padding:2px 7px; margin-left:6px; vertical-align:2px; }
   .accbar { font-size:12.5px; color:var(--muted); text-align:center; margin:-4px 0 10px; }
@@ -179,6 +183,23 @@
   </div>
 
   <!-- ===== Add trade ===== -->
+  <!-- ===== PIN lock (optional, set by the user) ===== -->
+  <section id="p-pin" hidden>
+    <div class="card lockc">
+      <div class="lk"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg></div>
+      <h2>Enter your PIN</h2>
+      <div class="rules">Your Trading Journal is protected with a PIN.</div>
+      <div class="pinin"><input id="pinIn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="PIN"><button class="btn small" id="pinBtn" type="button">Open</button></div>
+      <div class="hint" id="pinHint"></div>
+      <p style="margin:12px 0 0"><button class="linkbtn" id="pinForgot" type="button">Forgot PIN?</button></p>
+      <div id="pinReset" hidden>
+        <div class="rules" style="margin-top:6px">Enter your access code to remove the PIN. Your trades stay safe.</div>
+        <div class="codein"><input id="pinCode" placeholder="SMG-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Access code"><button class="btn alt small" id="pinCodeBtn" type="button">Remove PIN</button></div>
+        <div class="hint" id="pinCodeHint"></div>
+      </div>
+    </div>
+  </section>
+
   <!-- ===== Premium lock for the journal ===== -->
   <section id="p-lock" hidden>
     <div class="card lockc">
@@ -399,6 +420,20 @@
       <label class="btn alt small" style="margin:0">Restore backup<input type="file" id="importCsv" accept=".csv,text/csv" hidden></label>
       <button class="btn danger small" id="wipe">Delete all data</button>
     </div>
+    <div class="pinbox">
+      <b>PIN lock</b>
+      <div class="rules" id="pinState">Add a 4 to 6 digit PIN so nobody else can open your journal on this phone.</div>
+      <div class="row2" id="pinSetRow" style="margin-top:8px">
+        <input id="pinNew" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="New PIN" autocomplete="new-password" aria-label="New PIN">
+        <input id="pinNew2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Again" autocomplete="new-password" aria-label="Repeat new PIN">
+        <button class="btn small" id="pinSave" type="button">Set PIN</button>
+      </div>
+      <div class="actions" id="pinOnRow" hidden style="margin-top:8px">
+        <button class="btn alt small" id="pinChange" type="button">Change PIN</button>
+        <button class="btn danger small" id="pinOff" type="button">Remove PIN</button>
+      </div>
+      <div class="hint" id="pinSetHint"></div>
+    </div>
     <label for="setBrk">Brokerage per order ₹ (used for auto charges; enter 0 if your delivery trades are free)</label>
     <input id="setBrk" inputmode="decimal" style="max-width:160px">
     <div class="hint" id="setHint"></div>
@@ -598,6 +633,80 @@
   $("codeIn").addEventListener("keydown", e => { if (e.key === "Enter") tryCode(); });
   $("lockExport").onclick = e => { e.preventDefault(); $("exportCsv").click(); };
 
+  // ---------- PIN lock (optional) ----------
+  // The PIN is never stored: only a salted PBKDF2 hash of it, on this phone. It locks the journal,
+  // not the free calculators. Forgot PIN: the access code linked to this phone removes it.
+  const KEY_PIN = "tj_pin";
+  let pinOk = false, pinFails = 0, pinWaitTill = 0, hiddenAt = 0;
+  const getPin = () => { try { return JSON.parse(localStorage.getItem(KEY_PIN) || "null"); } catch { return null; } };
+  const pinSet = () => !!getPin();
+  const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+  async function pinHash(pin, salt) {
+    const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]);
+    return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", salt: new TextEncoder().encode(salt), iterations: 150000, hash: "SHA-256" }, k, 256));
+  }
+  const validPin = p => /^\d{4,6}$/.test(p);
+  async function tryPin() {
+    const p = $("pinIn").value.trim(), left = Math.ceil((pinWaitTill - Date.now()) / 1000);
+    if (left > 0) return hint("pinHint", `Too many wrong tries. Please wait ${left} seconds.`);
+    if (!validPin(p)) return hint("pinHint", "Enter your 4 to 6 digit PIN.");
+    const P = getPin();
+    if (P && await pinHash(p, P.s) === P.h) {
+      pinOk = true; pinFails = 0; $("pinIn").value = ""; hint("pinHint", "");
+      render(JOURNAL.includes(location.hash.slice(1)) ? location.hash.slice(1) : "add");
+    } else {
+      pinFails++; $("pinIn").value = "";
+      if (pinFails >= 5) { pinWaitTill = Date.now() + 30000 * (pinFails - 4); hint("pinHint", "Wrong PIN. Too many tries: please wait 30 seconds."); }
+      else hint("pinHint", `Wrong PIN. ${5 - pinFails} tr${5 - pinFails === 1 ? "y" : "ies"} left before a short wait.`);
+    }
+  }
+  async function forgotPin() {
+    const c = normCode($("pinCode").value), a = getAcc();
+    if (c.length !== 11) return hint("pinCodeHint", "Please enter the full code, for example SMG-AB12-CD34.");
+    if (!a || !a.code || a.code !== c) return hint("pinCodeHint", "This is not the access code used on this phone.");
+    hint("pinCodeHint", "Checking…");
+    try {
+      const out = await checkCode(c);
+      if (!out.ok && out.error !== "expired") return hint("pinCodeHint", codeError(out));
+      localStorage.removeItem(KEY_PIN); pinOk = true; pinFails = 0; pinWaitTill = 0;
+      $("pinCode").value = ""; hint("pinCodeHint", ""); $("pinReset").hidden = true;
+      toast("PIN removed. You can set a new one in Backup & settings.");
+      render(JOURNAL.includes(location.hash.slice(1)) ? location.hash.slice(1) : "add");
+    } catch { hint("pinCodeHint", "Could not check the code. Please connect to the internet and try again."); }
+  }
+  function pinUI() {
+    const on = pinSet();
+    $("pinState").textContent = on ? "PIN lock is on. The journal asks for your PIN when you open it." : "Add a 4 to 6 digit PIN so nobody else can open your journal on this phone.";
+    $("pinSetRow").hidden = on; $("pinOnRow").hidden = !on;
+    $("pinSave").textContent = "Set PIN";
+  }
+  async function savePin() {
+    const a = $("pinNew").value.trim(), b = $("pinNew2").value.trim();
+    if (!validPin(a)) return hint("pinSetHint", "The PIN must be 4 to 6 digits.");
+    if (a !== b) return hint("pinSetHint", "The two PINs do not match.");
+    const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+    localStorage.setItem(KEY_PIN, JSON.stringify({ s: salt, h: await pinHash(a, salt) }));
+    pinOk = true; $("pinNew").value = $("pinNew2").value = "";
+    pinUI(); hint("pinSetHint", "PIN set. Forgot it later? Your access code can remove it.", "ok");
+  }
+  $("pinBtn").onclick = tryPin;
+  $("pinIn").addEventListener("keydown", e => { if (e.key === "Enter") tryPin(); });
+  $("pinForgot").onclick = () => { $("pinReset").hidden = !$("pinReset").hidden; };
+  $("pinCodeBtn").onclick = forgotPin;
+  $("pinCode").addEventListener("keydown", e => { if (e.key === "Enter") forgotPin(); });
+  $("pinSave").onclick = savePin;
+  $("pinNew2").addEventListener("keydown", e => { if (e.key === "Enter") savePin(); });
+  $("pinChange").onclick = () => { $("pinSetRow").hidden = false; $("pinOnRow").hidden = true; $("pinSave").textContent = "Save new PIN"; hint("pinSetHint", ""); $("pinNew").focus(); };
+  $("pinOff").onclick = () => {
+    if (!confirm("Remove the PIN lock? Anyone with this phone will be able to open your journal.")) return;
+    localStorage.removeItem(KEY_PIN); pinUI(); hint("pinSetHint", "PIN removed.", "ok");
+  };
+  // Lock again when the app has been in the background for more than a minute.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) hiddenAt = Date.now();
+    else if (pinSet() && pinOk && Date.now() - hiddenAt > 60000) { pinOk = false; render(location.hash.slice(1) || "home"); }
+  });
+
   // Show one view: the home screen, a journal tab, or a single calculator.
   function render(v) {
     if (v === "calc") v = "home";
@@ -605,9 +714,12 @@
     const isJ = JOURNAL.includes(v), isC = v in CALCS;
     $("p-home").hidden = v !== "home";
     $("backBar").hidden = v === "home";
-    const locked = isJ && !hasAccess();
-    $("p-lock").hidden = !locked;
-    if (locked) lockScreen();
+    const pinLocked = isJ && pinSet() && !pinOk;
+    $("p-pin").hidden = !pinLocked;
+    if (pinLocked) { $("pinReset").hidden = true; hint("pinHint", ""); setTimeout(() => $("pinIn").focus(), 50); }
+    const locked = pinLocked || (isJ && !hasAccess());
+    $("p-lock").hidden = !locked || pinLocked;
+    if (locked && !pinLocked) lockScreen();
     $("tabs").hidden = !isJ || locked;
     $("settings").hidden = !isJ || locked;
     $("accBar").hidden = !isJ || locked;
@@ -619,7 +731,8 @@
     if (isJ) seg("tabs", v);
     if (!locked) { if (v === "list") renderList(); if (v === "stats") renderStats(); if (v === "add") renderToday(); }
     if (v === "home") $("premTag").textContent = hasAccess() ? "PREMIUM ✓" : "PREMIUM";
-    if (v === "home") { const n = load().length; $("homeJ").textContent = n ? `${n} trade${n === 1 ? "" : "s"} logged · add, review and see reports` : "Log trades and see your reports"; }
+    if (!locked && isJ) pinUI();
+    if (v === "home") { const n = load().length; $("homeJ").textContent = pinSet() && !pinOk ? "Protected with your PIN" : n ? `${n} trade${n === 1 ? "" : "s"} logged · add, review and see reports` : "Log trades and see your reports"; }
     window.scrollTo(0, 0);
   }
   function showTab(v) {
