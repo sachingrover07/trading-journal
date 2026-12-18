@@ -1,0 +1,44 @@
+# Latest YouTube videos for the website home page.
+# The list lives on its own branch "videos-data" as a single commit (replaced each run).
+name: Videos data
+
+on:
+  schedule:
+    - cron: "15 */4 * * *"   # every 4 hours
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: videos-data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the current list
+        run: |
+          mkdir -p out
+          if git ls-remote --exit-code origin videos-data >/dev/null 2>&1; then
+            git fetch --depth=1 origin videos-data
+            git show origin/videos-data:videos.json > out/videos.json || rm -f out/videos.json
+          fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build videos.json
+        run: python tools/youtube_data.py out
+      - name: Publish to the videos-data branch
+        run: |
+          cd out
+          git init -q -b videos-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          echo "Latest YouTube videos for stockmarketguruji.co.in. Rebuilt every 4 hours; this branch is replaced each time." > README.md
+          git add videos.json README.md
+          git commit -q -m "Videos $(date -u +%F)"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" videos-data
