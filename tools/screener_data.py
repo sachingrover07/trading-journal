@@ -58,6 +58,41 @@ def read_bhav(text):
     return out
 
 
+def file_date(text):
+    """The trading date written inside the file (DATE1 column), or None if it cannot be read."""
+    rows = csv.reader(io.StringIO(text))
+    head = [h.strip() for h in next(rows)]
+    if "DATE1" not in head:
+        return None
+    i = head.index("DATE1")
+    for r in rows:
+        if len(r) >= len(head):
+            try:
+                return dt.datetime.strptime(r[i].strip(), "%d-%b-%Y").date()
+            except ValueError:
+                return None
+    return None
+
+
+def is_repeat(day, prev):
+    """True if over 90% of the stocks have exactly the same prices, volume and delivery as the day before."""
+    common = [s for s in day if s in prev]
+    return bool(common) and sum(day[s][:5] == prev[s][:5] for s in common) > 0.9 * len(common)
+
+
+def drop_repeats(h):
+    """Remove market holidays that were stored earlier as a copy of the previous trading day."""
+    dates, days, dropped = [], [], []
+    for d, day in zip(h["dates"], h["days"]):
+        if days and is_repeat(day, days[-1]):
+            dropped.append(d)
+        else:
+            dates.append(d); days.append(day)
+    h["dates"], h["days"] = dates, days
+    if dropped:
+        print(f"removed {len(dropped)} repeated day(s) from the history: {', '.join(dropped)}")
+
+
 def load_hist(folder):
     p = os.path.join(folder, "hist.json.gz")
     if not os.path.exists(p):
@@ -74,6 +109,7 @@ def save_hist(folder, h):
 def update_hist(h):
     """Add every trading day after the last one we have, up to today (IST)."""
     today = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=5, minutes=30)).date()
+    drop_repeats(h)
     # NSE sometimes puts out an incomplete file first. If the last stored day is much smaller
     # than the day before it, drop it so it is downloaded again.
     if len(h["days"]) >= 2 and len(h["days"][-1]) < 0.9 * len(h["days"][-2]):
@@ -86,7 +122,14 @@ def update_hist(h):
         if d.weekday() < 5:
             text = get(BHAV.format(d.strftime("%d%m%Y")))
             if text and "SYMBOL" in text[:200]:
+                # On a market holiday NSE serves the previous trading day's file under the holiday's name.
+                inside = file_date(text)
                 day = read_bhav(text)
+                if (inside and inside != d) or (h["days"] and is_repeat(day, h["days"][-1])):
+                    print(f"skipping {d}: the file holds data of {inside or 'the previous day'} (market holiday)")
+                    time.sleep(0.4)
+                    d += dt.timedelta(days=1)
+                    continue
                 if len(day) < 0.9 * (len(h["days"][-1]) if h["days"] else 0):
                     print(f"skipping incomplete file for {d} ({len(day)} stocks); will try again on the next run")
                     break
