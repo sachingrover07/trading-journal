@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b2545">
-<meta name="description" content="Free trading journal and calculators: log your trades, track P&L and win rate, and size every position. Your data stays on your device.">
+<meta name="description" content="Free trading journal and calculators: log your trades, track P&L and win rate, and size every position.">
 <link rel="canonical" href="https://journal.stockmarketguruji.co.in/">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -301,7 +301,7 @@
         <li>Log every trade with setup, mindset and notes</li>
         <li>P&amp;L, win rate, profit factor and equity curve</li>
         <li>Monthly calendar and mistakes report</li>
-        <li>Works offline; your trades stay on your own phone</li>
+        <li>Works offline; log in with Google to see your trades on your other devices too</li>
       </ul>
       <div id="acctBox" hidden>
         <div id="gBtn" class="gbtnbox"></div>
@@ -318,6 +318,12 @@
   </section>
 
   <div class="accbar" id="accBar" hidden></div>
+  <div class="card" id="syncCard" hidden>
+    <h2>See your journal on all your devices</h2>
+    <div class="rules" id="syncAsk"></div>
+    <div class="actions" style="margin-top:12px"><button class="btn small" id="syncYes" type="button">Yes, save in my account</button><button class="btn alt small" id="syncNo" type="button">Not now</button></div>
+    <div class="hint" id="syncHint"></div>
+  </div>
   <section id="p-add">
     <div class="card">
       <h2 id="formTitle">New trade</h2>
@@ -619,7 +625,7 @@
   <!-- ===== Settings ===== -->
   <details class="card" id="settings">
     <summary>Backup &amp; settings</summary>
-    <div class="rules" style="margin-top:8px">Your data is stored only on this device and browser. Download a backup before switching phones.</div>
+    <div class="rules" style="margin-top:8px" id="dataWho"></div>
     <div class="actions">
       <button class="btn alt small" id="exportCsv">Download backup (CSV)</button>
       <label class="btn alt small" style="margin:0">Restore backup<input type="file" id="importCsv" accept=".csv,text/csv" hidden></label>
@@ -628,6 +634,7 @@
     <div class="pinbox" id="acctSet" hidden>
       <b>Account</b>
       <div class="rules" id="acctWho"></div>
+      <div class="actions" style="margin-top:8px"><button class="btn alt small" id="syncOn" type="button" hidden>Save trades in my account</button><button class="btn alt small" id="syncOff" type="button" hidden>Stop saving in my account</button></div>
       <div class="actions" style="margin-top:8px"><a class="btn alt small" href="https://stockmarketguruji.co.in/account.html">My account</a><button class="btn alt small" id="acctOff" type="button">Log out on this device</button></div>
     </div>
     <div class="pinbox">
@@ -683,7 +690,17 @@
     if (changed) localStorage.setItem(KEY, JSON.stringify(t));
     return t;
   }
-  function save(t) { localStorage.setItem(KEY, JSON.stringify(t)); }
+  // Every change is stamped (m) and every deletion is remembered (tj_gone), so that two devices can be merged trade by trade.
+  const readJ = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
+  const getGone = () => readJ("tj_gone", {});
+  const bare = x => { const { m, ...r } = x; return JSON.stringify(r); };
+  function save(t) {
+    const old = new Map(load().map(x => [x.id, x])), gone = getGone(), now = Date.now();
+    t.forEach(x => { const o = old.get(x.id); if (!o || bare(o) !== bare(x)) { x.m = Math.max(now, (o && o.m || 0) + 1, (gone[x.id] || 0) + 1); delete gone[x.id]; } old.delete(x.id); });
+    old.forEach(x => gone[x.id] = Math.max(now, x.m || 0));
+    localStorage.setItem("tj_gone", JSON.stringify(gone)); localStorage.setItem(KEY, JSON.stringify(t));
+    syncTouch();
+  }
   function getSet() { try { return { cap: "", lots: {}, ...JSON.parse(localStorage.getItem(KEY_SET) || "{}") }; } catch { return { cap: "", lots: {} }; } }
   const putSet = s => localStorage.setItem(KEY_SET, JSON.stringify(s));
   const isClosed = t => t.exit !== null && t.exit !== undefined && t.exit !== "";
@@ -851,7 +868,7 @@
   async function acctAccess() {
     const out = await accCall("access", { device: deviceId(), name: deviceName() }), a = getAcc();
     acct = out;
-    if (out.ok) localStorage.setItem(KEY_ACC, JSON.stringify({ acct: true, exp: out.exp, email: out.me.email }));
+    if (out.ok) { localStorage.setItem(KEY_ACC, JSON.stringify({ acct: true, exp: out.exp, email: out.me.email })); syncOwner(); syncStart(); }
     else if (["premium", "devices", "session"].includes(out.error)) { // any other answer keeps what is saved
       if (out.error === "session") localStorage.removeItem(KEY_TOK);
       if (a && a.acct) { if (out.error === "premium" && out.exp) localStorage.setItem(KEY_ACC, JSON.stringify({ ...a, exp: out.exp })); else localStorage.removeItem(KEY_ACC); }
@@ -912,6 +929,99 @@
   // Logged out on the website or in another tab: close the journal here too
   window.addEventListener("storage", e => { if ((e.key === KEY_ACC || e.key === KEY_TOK) && e.oldValue && !e.newValue && !hasAccess()) { acct = null; render(location.hash.slice(1) || "home"); } });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && tok() && !hasAccess()) recheckAccess(); }); // back from the account page
+
+  // ---------- Trades in the member's account ----------
+  // tj_sync: whose trades these are (sub), saving on or not, the server's rev, n = changes made here, done = changes the server has.
+  // Trades already on a device are copied only after a tap on "Yes". An empty journal starts by itself.
+  const SUB = () => tok().split(".")[0], getSync = () => readJ("tj_sync", null), putSync = o => localStorage.setItem("tj_sync", JSON.stringify({ ...(getSync() || { sub: SUB(), rev: 0, n: 0, done: 0 }), ...o }));
+  const syncCan = () => { const a = getAcc(); return !!(tok() && a && a.acct && hasAccess()); };
+  const syncIs = () => { const s = getSync(); return !!(s && s.on && s.sub === SUB()); };
+  let syncT, syncBusy = false, syncAgain = false, syncErr = "", syncOffer = null, syncAt = 0;
+  // Another member logs in on this device: put the first one's trades aside, never mix the two
+  function syncOwner() {
+    const s = getSync(), me = SUB(); if (!s || s.sub === me) return;
+    [KEY, "tj_gone", "tj_sync"].forEach(k => { const v = localStorage.getItem(k), mine = localStorage.getItem(k + "@" + me);
+      if (v !== null) localStorage.setItem(k + "@" + s.sub, v);
+      if (mine !== null) localStorage.setItem(k, mine); else localStorage.removeItem(k);
+      localStorage.removeItem(k + "@" + me); });
+    if (!getSync()) putSync({}); editId = null; syncOffer = null; syncErr = "";
+  }
+  function syncTouch() { if (getSync()) putSync({ n: (getSync().n || 0) + 1 }); if (syncIs()) { clearTimeout(syncT); syncT = setTimeout(sync, 1200); } syncUI(); }
+  // The newer change of each trade wins; a deletion wins over an older change. first: also match trades that came over in a CSV backup under other ids.
+  function syncMerge(r, first) {
+    const mine = load(), gone = getGone(), by = new Map(), before = JSON.stringify(mine);
+    const key = x => [x.date, x.sym, x.side, x.qty, x.entry, x.exit ?? ""].join("|");
+    Object.entries(r.g).forEach(([k, v]) => gone[k] = Math.max(gone[k] || 0, Number(v) || 0));
+    r.t.forEach(x => by.set(x.id, x));
+    const same = new Map(); if (first) { const ids = new Set(mine.map(x => x.id)); r.t.forEach(x => { if (!ids.has(x.id)) same.set(key(x), (same.get(key(x)) || 0) + 1); }); }
+    mine.forEach(x => { const o = by.get(x.id);
+      if (o) { if ((x.m || 0) > (o.m || 0)) by.set(x.id, x); }
+      else if (same.get(key(x))) same.set(key(x), same.get(key(x)) - 1);
+      else by.set(x.id, x); });
+    const all = [...by.values()].filter(x => !(gone[x.id] >= (x.m || 1)));
+    all.forEach(x => delete gone[x.id]);
+    const keep = Object.entries(gone).sort((a, b) => b[1] - a[1]).slice(0, 3000);
+    localStorage.setItem("tj_gone", JSON.stringify(Object.fromEntries(keep))); localStorage.setItem(KEY, JSON.stringify(all));
+    if (JSON.stringify(all) !== before) { renderSetups(); renderToday(); if (!$("p-list").hidden) renderList(); if (!$("p-stats").hidden) renderStats(); }
+  }
+  // Get what other devices saved, merge, then save what is new here. join: the member has just said yes.
+  async function sync(join) {
+    if (!syncCan() || !(syncIs() || join === true)) return;
+    if (syncBusy) { syncAgain = true; return; }
+    if (join === true) putSync({}); // from here on every change is counted
+    syncBusy = true; syncErr = ""; syncAt = Date.now(); const me = SUB(), still = () => SUB() === me;
+    try {
+      let first = join === true, r = await accCall("journal/get", { rev: first ? -1 : getSync().rev });
+      for (let i = 0; i < 6; i++) {
+        if (!still()) break;
+        if (!r.ok && r.error !== "newer") { syncErr = r.error; if (r.error === "session") acctAccess().catch(() => {}); break; }
+        if ((r.off || !r.rev) && !first) { putSync({ on: false, no: true, rev: r.rev }); toast("Saving in your account was turned off"); break; }
+        if (r.data) syncMerge(JSON.parse(r.data), first);
+        const s = getSync() || {}, n = s.n || 0;
+        if (!first && !r.off && n === s.done) { putSync({ rev: r.rev, at: r.at || s.at }); break; }
+        const w = await accCall("journal/put", { base: r.rev, on: first || undefined, data: JSON.stringify({ t: load(), g: getGone() }) });
+        if (!still()) break;
+        if (w.ok) { putSync({ sub: me, on: true, no: false, rev: w.rev, done: n, at: w.at }); first = false; syncOffer = null; if ((getSync().n || 0) !== n) syncAgain = true; break; }
+        r = w; if (i === 5) syncErr = "net";
+      }
+    } catch { syncErr = "net"; }
+    syncBusy = false; syncUI();
+    if (syncAgain) { syncAgain = false; clearTimeout(syncT); if (!syncErr) syncT = setTimeout(sync, 1200); }
+  }
+  // After login or opening: go on saving, start by itself when there is nothing here to ask about, or show the question
+  async function syncStart() {
+    if (!syncCan()) return;
+    if (syncIs()) return sync();
+    if ((getSync() || {}).no) return syncUI();
+    try { const r = await accCall("journal/get", { rev: -1 }); if (!r.ok || syncIs()) return;
+      if (!r.off && !load().length) return sync(true);
+      syncOffer = { rev: r.off ? 0 : r.rev }; syncUI();
+    } catch { /* offline: ask next time */ }
+  }
+  function syncUI() {
+    const a = getAcc(), s = getSync() || {}, on = syncIs() && syncCan(), n = load().length, wait = on && (s.n || 0) !== (s.done || 0), open = !$("settings").hidden;
+    const why = { big: "Not saved in your account: the journal is too big. Please contact us.", slow: "Many changes at once. Saving again later.", premium: "Not saved in your account: Premium is not active." }[syncErr];
+    if (a) $("accBar").textContent = accessText() + (!on ? "" : syncErr && (wait || why) ? " · " + (why || "Not saved in your account yet. It will be saved when you are online.") : wait ? " · Saving…" : " · Saved in your account ✓");
+    $("syncCard").hidden = !(open && syncOffer && !on && syncCan());
+    if (a && syncOffer) $("syncAsk").innerHTML = (n ? `The ${n} trade${n === 1 ? "" : "s"} on this device will be copied to our server and saved in your account (${esc(a.email)}).` : `Your trades will be saved on our server in your account (${esc(a.email)}).`) + (syncOffer.rev ? " They will be added to the trades already in your account." : "") + " Then you can see them on every device where you log in. You can turn this off at any time. <a href=\"https://stockmarketguruji.co.in/policies.html#privacy\" target=\"_blank\" rel=\"noopener\">Privacy Policy</a>";
+    if (a && a.acct) $("acctWho").textContent = `Logged in as ${a.email}. ` + (on ? "Your trades are saved in your account and open on all your devices." : "Your trades are saved on this device only.");
+    $("syncOn").hidden = on || !syncCan(); $("syncOff").hidden = !on;
+    $("dataWho").textContent = on ? "Your trades are on this device and in your account. Logging out keeps the copy on this device. A CSV backup is still a good habit." : "Your trades are stored only on this device and browser. Download a backup before switching phones" + (a && a.code ? ", or log in with Google on the website and add your access code to your account to use the journal on two devices." : ".");
+  }
+  async function syncJoin(hintId) {
+    if (syncBusy) return; hint(hintId, "Saving…"); await sync(true);
+    if (syncIs()) { hint(hintId, ""); toast("Saved in your account"); } else hint(hintId, syncErr === "big" ? "The journal is too big to save. Please contact us." : "Could not save. Please connect to the internet and try again.", "err");
+  }
+  $("syncYes").onclick = () => syncJoin("syncHint");
+  $("syncOn").onclick = () => syncJoin("setHint");
+  $("syncNo").onclick = () => { putSync({ on: false, no: true }); syncOffer = null; syncUI(); toast("You can turn it on later in Backup & settings"); };
+  $("syncOff").onclick = async () => {
+    if (!confirm("Stop saving in your account? The copy on our server is deleted and your other devices stop saving too. The trades on this device stay here.")) return;
+    try { const r = await accCall("journal/off"); if (!r.ok) throw 0; putSync({ on: false, no: true, rev: r.rev }); syncUI(); hint("setHint", "Saving in your account is off. The copy on our server is deleted.", "ok"); }
+    catch { hint("setHint", "Could not turn it off. Please connect to the internet and try again.", "err"); }
+  };
+  window.addEventListener("online", () => syncStart());
+  document.addEventListener("visibilitychange", () => { if (syncIs() && (document.hidden ? getSync().n !== getSync().done : Date.now() - syncAt > 20000)) sync(); });
 
   // Re-check the saved code when online, so renewals, switched-off codes and phone moves take effect.
   async function recheckAccess() {
@@ -1112,7 +1222,8 @@
     $("tabs").hidden = !isJ || locked;
     $("settings").hidden = !isJ || locked;
     $("accBar").hidden = !isJ || locked;
-    if (isJ && !locked) { $("accBar").textContent = accessText(); const a = getAcc(); $("acctSet").hidden = !a.acct; if (a.acct) $("acctWho").textContent = `Logged in as ${a.email}. Your trades stay on this device only.`; }
+    if (isJ && !locked) { const a = getAcc(); $("acctSet").hidden = !a.acct; }
+    syncUI();
     instUI(isJ && !locked);
     JOURNAL.forEach(k => $("p-" + k).hidden = locked || k !== v);
     $("p-calc").hidden = !isC;
@@ -2048,7 +2159,7 @@
   };
   $("wipe").onclick = () => {
     const n = load().length; if (!n) return hint("setHint", "There is nothing to delete.");
-    if (!confirm(`All ${n} trades will be permanently deleted. Have you downloaded a backup?`)) return;
+    if (!confirm(`All ${n} trades will be permanently deleted${syncIs() ? " from this device, your account and your other devices" : ""}. Have you downloaded a backup?`)) return;
     save([]); renderToday(); renderSetups(); hint("setHint", "All data deleted.", "ok");
   };
 
