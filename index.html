@@ -837,7 +837,7 @@
   // ---------- Account (Google login) ----------
   // The same accounts as stockmarketguruji.co.in. Premium belongs to the account, so no code is needed.
   // GID is the public Google Client ID; while it is empty only access codes are used. The Client Secret is never needed.
-  const GID = (LOCAL && localStorage.getItem("smg_gid")) || "";
+  const GID = (LOCAL && localStorage.getItem("smg_gid")) || "645916742137-nrre4a85v9i30sak9kidju2rgqc4r54d.apps.googleusercontent.com";
   const KEY_TOK = "tj_login";
   const tok = () => localStorage.getItem(KEY_TOK) || "";
   async function accCall(path, body) {
