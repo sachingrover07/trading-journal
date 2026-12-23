@@ -627,6 +627,7 @@
     <summary>Backup &amp; settings</summary>
     <div class="rules" style="margin-top:8px" id="dataWho"></div>
     <div class="actions">
+      <button class="btn small" id="exportXls" type="button">Download Excel</button>
       <button class="btn alt small" id="exportCsv">Download backup (CSV)</button>
       <label class="btn alt small" style="margin:0">Restore backup<input type="file" id="importCsv" accept=".csv,text/csv" hidden></label>
       <button class="btn danger small" id="wipe">Delete all data</button>
@@ -2125,6 +2126,53 @@
     a.href = URL.createObjectURL(new Blob(["﻿" + rows.join("\n")], { type: "text/csv" }));
     a.download = `trading-journal-${todayStr()}.csv`; a.click(); URL.revokeObjectURL(a.href);
     hint("setHint", `✓ Backup file created with ${load().length} trades.`, "ok");
+  };
+  // ---------- Excel file (.xlsx) ----------
+  // For reading, not for restoring. Made here on the device, without a library: an .xlsx is a zip of small XML files.
+  const crcT = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ n >>> 1 : n >>> 1; return n >>> 0; });
+  function zip(files) {
+    const enc = new TextEncoder(), parts = [], dir = []; let at = 0, dirLen = 0;
+    const head = (sig, f) => { const b = new DataView(new ArrayBuffer(f.reduce((n, x) => n + x[0], 4))); b.setUint32(0, sig, true); let o = 4; f.forEach(([s, v]) => { s === 2 ? b.setUint16(o, v, true) : b.setUint32(o, v, true); o += s; }); return new Uint8Array(b.buffer); };
+    for (const [name, text] of files) {
+      const n = enc.encode(name), d = enc.encode(text); let c = 0xFFFFFFFF; for (const x of d) c = crcT[(c ^ x) & 255] ^ c >>> 8; c = (c ^ 0xFFFFFFFF) >>> 0;
+      const same = [[2, 20], [2, 0x800], [2, 0], [2, 0], [2, 0x21], [4, c], [4, d.length], [4, d.length], [2, n.length], [2, 0]];
+      const h = head(0x04034b50, same), e = head(0x02014b50, [[2, 20], ...same, [2, 0], [2, 0], [2, 0], [4, 0], [4, at]]);
+      parts.push(h, n, d); dir.push(e, n); at += h.length + n.length + d.length; dirLen += e.length + n.length;
+    }
+    return new Blob([...parts, ...dir, head(0x06054b50, [[2, 0], [2, 0], [2, files.length], [2, files.length], [4, dirLen], [4, at], [2, 0]])], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  }
+  function tradesXlsx(list) {
+    // Characters that XML does not allow (control characters, half emojis) are left out
+    const X = s => esc([...String(s)].filter(ch => { const c = ch.codePointAt(0); return (c >= 32 || c === 9 || c === 10) && !(c >= 0xD800 && c <= 0xDFFF) && c !== 0xFFFE && c !== 0xFFFF; }).join("").slice(0, 32000));
+    const S = v => v ? { s: v } : null, N = (v, st = 3) => v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : { n: Number(v), st }, r2 = n => Math.round(n * 100) / 100;
+    const D = d => /^\d{4}-\d\d-\d\d$/.test(d || "") ? { n: Date.parse(d + "T00:00:00Z") / 864e5 + 25569, st: 2 } : S(d);
+    // [heading, width, value]
+    const C = [["Date", 13, t => D(t.date)], ["Symbol", 24, t => S(t.sym)], ["Segment", 11, t => S({ OPT: "Options", EQ: "Equity", FUT: "Futures" }[t.seg] || t.seg)], ["Type", 12, t => S(t.opt || TERM[t.term] || "")],
+      ["Buy / Sell", 12, t => S(t.side === "SELL" ? "Sell" : "Buy")], ["Qty", 9, t => N(t.qty, 0)], ["Entry ₹", 12, t => N(t.entry)], ["Exit ₹", 12, t => N(t.exit)], ["Stop loss ₹", 14, t => N(t.sl)], ["Target ₹", 12, t => N(t.tgt)],
+      ["Charges ₹", 13, t => N(t.charges || 0)], ["P&L after charges ₹", 23, t => isClosed(t) ? N(r2(pnl(t)), 4) : null], ["Result", 11, t => S(!isClosed(t) ? "Open" : r2(pnl(t)) > 0 ? "Profit" : r2(pnl(t)) < 0 ? "Loss" : "Zero")],
+      ["Expiry", 13, t => D(t.exp)], ["Setup", 18, t => S(t.setup)], ["Mindset", 17, t => S(t.mood)], ["Notes", 50, t => S(t.note)]];
+    const L = i => String.fromCharCode(65 + i), cell = (c, i, r) => !c ? "" : "s" in c ? `<c r="${L(i)}${r}" s="${c.st || 0}" t="inlineStr"><is><t xml:space="preserve">${X(c.s)}</t></is></c>` : `<c r="${L(i)}${r}" s="${c.st}">${c.f ? `<f>${c.f}</f>` : ""}<v>${c.n}</v></c>`;
+    const row = (cs, r) => `<row r="${r}">${cs.map((c, i) => cell(c, i, r)).join("")}</row>`, end = list.length + 1, ci = C.findIndex(c => c[0] === "Charges ₹"), pi = ci + 1;
+    // SUBTOTAL: when rows are filtered in Excel, the totals follow
+    const sum = (i, v, st) => ({ f: `SUBTOTAL(109,${L(i)}2:${L(i)}${end})`, n: r2(v), st }), total = C.map((c, i) => ({ s: i ? "" : "Total", st: 5 }));
+    total[ci] = sum(ci, list.reduce((a, t) => a + (t.charges || 0), 0), 6); total[pi] = sum(pi, list.reduce((a, t) => a + r2(pnl(t)), 0), 7);
+    const ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"', H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', of = "http://schemas.openxmlformats.org/officeDocument/2006/relationships", pk = "http://schemas.openxmlformats.org/package/2006", ct = "application/vnd.openxmlformats-officedocument.spreadsheetml.";
+    const pnlFmt = "[Color10]#,##0.00;[Red]\\-#,##0.00;0.00", lastCol = L(C.length - 1);
+    return zip([
+      ["[Content_Types].xml", `${H}<Types xmlns="${pk}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ct}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${ct}worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${ct}styles+xml"/></Types>`],
+      ["_rels/.rels", `${H}<Relationships xmlns="${pk}/relationships"><Relationship Id="rId1" Type="${of}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+      ["xl/workbook.xml", `${H}<workbook ${ns} xmlns:r="${of}"><sheets><sheet name="Trades" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">Trades!$A$1:$${lastCol}$${end}</definedName></definedNames></workbook>`],
+      ["xl/_rels/workbook.xml.rels", `${H}<Relationships xmlns="${pk}/relationships"><Relationship Id="rId1" Type="${of}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${of}/styles" Target="styles.xml"/></Relationships>`],
+      // styles: 0 plain, 1 heading, 2 date, 3 price, 4 P&L in green or red, 5 total label, 6 total, 7 total P&L
+      ["xl/styles.xml", `${H}<styleSheet ${ns}><numFmts count="2"><numFmt numFmtId="164" formatCode="dd\\-mmm\\-yyyy"/><numFmt numFmtId="165" formatCode="${pnlFmt}"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B1F3F"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8EEF7"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="8"><xf/><xf fontId="1" fillId="2" applyFont="1" applyFill="1"/><xf numFmtId="164" applyNumberFormat="1"/><xf numFmtId="4" applyNumberFormat="1"/><xf numFmtId="165" applyNumberFormat="1"/><xf fontId="2" fillId="3" applyFont="1" applyFill="1"/><xf numFmtId="4" fontId="2" fillId="3" applyNumberFormat="1" applyFont="1" applyFill="1"/><xf numFmtId="165" fontId="2" fillId="3" applyNumberFormat="1" applyFont="1" applyFill="1"/></cellXfs></styleSheet>`],
+      ["xl/worksheets/sheet1.xml", `${H}<worksheet ${ns}><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${C.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c[1]}" customWidth="1"/>`).join("")}</cols><sheetData>${row(C.map(c => ({ s: c[0], st: 1 })), 1)}${list.map((t, i) => row(C.map(c => c[2](t)), i + 2)).join("")}${row(total, end + 1)}</sheetData><autoFilter ref="A1:${lastCol}${end}"/></worksheet>`],
+    ]);
+  }
+  $("exportXls").onclick = () => {
+    const list = load().sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)); if (!list.length) return hint("setHint", "There are no trades yet.");
+    const a = document.createElement("a"), u = URL.createObjectURL(tradesXlsx(list));
+    a.href = u; a.download = `trading-journal-${todayStr()}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 10000);
+    hint("setHint", `✓ Excel file created with ${list.length} trade${list.length === 1 ? "" : "s"}. To restore trades later, use the CSV backup.`, "ok");
   };
   function parseCsv(text) {
     const rows = []; let row = [], cell = "", q = false;
