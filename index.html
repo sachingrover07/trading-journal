@@ -909,6 +909,8 @@
     } catch { hint("pinGHint", "Please connect to the internet and try again."); }
   }
   $("acctOut").onclick = $("acctOff").onclick = acctLogout;
+  // Logged out on the website or in another tab: close the journal here too
+  window.addEventListener("storage", e => { if ((e.key === KEY_ACC || e.key === KEY_TOK) && e.oldValue && !e.newValue && !hasAccess()) { acct = null; render(location.hash.slice(1) || "home"); } });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && tok() && !hasAccess()) recheckAccess(); }); // back from the account page
 
   // Re-check the saved code when online, so renewals, switched-off codes and phone moves take effect.

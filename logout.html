@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<title>Log out | Trading Journal</title>
+</head>
+<body>
+<script>
+// Opened in a hidden frame by stockmarketguruji.co.in when a member logs out there: ends the journal login in this browser too.
+// Trades, the PIN and old access codes are not touched.
+(() => {
+  const LOCAL = location.hostname === "localhost", OK = ["https://stockmarketguruji.co.in", "https://www.stockmarketguruji.co.in"];
+  const API = (LOCAL && localStorage.getItem("smg_api")) || "https://smg-inbox.stockmarketguruji.workers.dev";
+  if (parent === window) { location.replace("./"); return; }
+  addEventListener("message", e => {
+    if (e.source !== parent || e.data !== "smg-logout" || !(OK.includes(e.origin) || LOCAL && /^http:\/\/localhost:\d+$/.test(e.origin))) return;
+    const token = localStorage.getItem("tj_login"); let a = null; try { a = JSON.parse(localStorage.getItem("tj_access") || "null"); } catch {}
+    localStorage.removeItem("tj_login"); if (a && a.acct) localStorage.removeItem("tj_access");
+    const end = () => parent.postMessage("smg-out", e.origin);
+    if (!token) return end();
+    fetch(API + "/acc/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) }).then(end, end);
+  });
+  parent.postMessage("smg-ready", "*");
+})();
+</script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /admin.html
+Disallow: /logout.html
 Disallow: /tools/
 
 Sitemap: https://journal.stockmarketguruji.co.in/sitemap.xml
