@@ -109,6 +109,7 @@
   .lockc { text-align:center; padding:26px 20px; }
   .lockc .lk { width:56px; height:56px; border-radius:16px; margin:0 auto 12px; display:grid; place-items:center; background:linear-gradient(135deg,#0b2545,#1e40af); color:#4ade80; }
   .lockc .lk svg { width:28px; height:28px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .gbtnbox { display:flex; justify-content:center; min-height:44px; margin:14px 0 4px; } .orline { margin:16px 0 4px; font-size:13px; color:var(--muted); }
   .lockc h2 { margin:0 0 6px; font-size:20px; color:var(--navy); } .lockc .pr { font-size:30px; font-weight:800; color:var(--navy); margin:8px 0 2px; } .lockc .pr small { font-size:14px; color:var(--muted); font-weight:600; }
   .lockc ul { text-align:left; max-width:360px; margin:14px auto; padding:0; list-style:none; font-size:14.5px; color:var(--ink); } .lockc li { padding:5px 0 5px 26px; position:relative; } .lockc li::before { content:"✓"; position:absolute; left:4px; color:var(--green); font-weight:800; }
   .pinin { max-width:220px; margin:16px auto 6px; display:flex; gap:8px; } .pinin input { flex:1; text-align:center; font-size:22px; letter-spacing:8px; font-weight:800; }
@@ -276,6 +277,11 @@
       <div class="hint" id="pinHint"></div>
       <button class="btn alt small biobtn" id="bioBtn" type="button" hidden>👆 Unlock with fingerprint / face</button>
       <p style="margin:12px 0 0"><button class="linkbtn" id="pinForgot" type="button">Forgot PIN?</button></p>
+      <div id="pinResetG" hidden>
+        <div class="rules" style="margin-top:6px">Log in again with the Google account used here to remove the PIN. Your trades stay safe.</div>
+        <div id="gBtnPin" class="gbtnbox"></div>
+        <div class="hint" id="pinGHint"></div>
+      </div>
       <div id="pinReset" hidden>
         <div class="rules" style="margin-top:6px">Enter your access code to remove the PIN. Your trades stay safe.</div>
         <div class="codein"><input id="pinCode" placeholder="SMG-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Access code"><button class="btn alt small" id="pinCodeBtn" type="button">Remove PIN</button></div>
@@ -297,6 +303,13 @@
         <li>Monthly calendar and mistakes report</li>
         <li>Works offline; your trades stay on your own phone</li>
       </ul>
+      <div id="acctBox" hidden>
+        <div id="gBtn" class="gbtnbox"></div>
+        <div class="hint" id="acctHint"></div>
+        <p id="acctGo" hidden style="margin:12px 0 0"><a class="btn small" id="acctLink" href="https://stockmarketguruji.co.in/account.html"></a></p>
+        <p id="acctOutP" hidden style="margin:8px 0 0"><button class="linkbtn" id="acctOut" type="button">Use another Google account</button></p>
+        <div class="orline">or use an access code</div>
+      </div>
       <div class="codein"><input id="codeIn" placeholder="SMG-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Access code"><button class="btn small" id="codeBtn" type="button">Unlock</button></div>
       <div class="hint" id="codeHint"></div>
       <p style="margin:16px 0 0"><a class="btn alt small" href="https://stockmarketguruji.co.in/journal.html#pay">How to get an access code →</a></p>
@@ -612,6 +625,11 @@
       <label class="btn alt small" style="margin:0">Restore backup<input type="file" id="importCsv" accept=".csv,text/csv" hidden></label>
       <button class="btn danger small" id="wipe">Delete all data</button>
     </div>
+    <div class="pinbox" id="acctSet" hidden>
+      <b>Account</b>
+      <div class="rules" id="acctWho"></div>
+      <div class="actions" style="margin-top:8px"><a class="btn alt small" href="https://stockmarketguruji.co.in/account.html">My account</a><button class="btn alt small" id="acctOff" type="button">Log out on this device</button></div>
+    </div>
     <div class="pinbox">
       <b>PIN lock</b>
       <div class="rules" id="pinState">Add a 4 to 6 digit PIN so nobody else can open your journal on this phone.</div>
@@ -768,10 +786,12 @@
   // Codes live on the Stock Market Guru Ji server (a Cloudflare Worker); the owner makes them from
   // Telegram. The first phone that uses a code is linked to it, so one code works on one phone.
   const KEY_ACC = "tj_access", KEY_DEV = "tj_device";
-  const API = "https://smg-inbox.stockmarketguruji.workers.dev/check";
+  const LOCAL = location.hostname === "localhost";
+  const ACC_API = (LOCAL && localStorage.getItem("smg_api")) || "https://smg-inbox.stockmarketguruji.workers.dev";
+  const API = ACC_API + "/check";
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   const getAcc = () => { try { return JSON.parse(localStorage.getItem(KEY_ACC) || "null"); } catch { return null; } };
-  const hasAccess = () => { const a = getAcc(); return !!(a && a.code && a.exp >= today()); };
+  const hasAccess = () => { const a = getAcc(); return !!(a && (a.code || a.acct) && a.exp >= today()); };
   const niceDate = d => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
   const accessText = () => { const a = getAcc(); return !a ? "" : a.exp >= "2090" ? "Premium: lifetime access" : `Premium active till ${niceDate(a.exp)}`; };
   const normCode = c => c.toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -789,10 +809,11 @@
   let lockNote = "";
   function lockScreen() {
     const a = getAcc();
-    const ended = a && a.code && a.exp < today();
+    const ended = a && (a.code || a.acct) && a.exp < today();
     $("lockTitle").textContent = ended ? "Your Premium access has ended" : "Trading Journal is a Premium tool";
     $("lockSub").textContent = lockNote || (ended ? `It ended on ${niceDate(a.exp)}. Renew to continue; your trades are safe.`
-      : a && !a.code ? "We have upgraded the journal. Please enter your access code once more." : "Enter your access code to unlock it.");
+      : a && !a.code && !a.acct ? "We have upgraded the journal. Please enter your access code once more." : GID ? "Log in with your account, or enter an access code." : "Enter your access code to unlock it.");
+    acctUI();
     $("lockBackup").hidden = !load().length;
   }
   const codeError = out =>
@@ -813,9 +834,88 @@
       render(JOURNAL.includes(location.hash.slice(1)) ? location.hash.slice(1) : "add");
     } catch { hint("codeHint", "Could not check the code. Please connect to the internet and try again."); }
   }
+  // ---------- Account (Google login) ----------
+  // The same accounts as stockmarketguruji.co.in. Premium belongs to the account, so no code is needed.
+  // GID is the public Google Client ID; while it is empty only access codes are used. The Client Secret is never needed.
+  const GID = (LOCAL && localStorage.getItem("smg_gid")) || "";
+  const KEY_TOK = "tj_login";
+  const tok = () => localStorage.getItem(KEY_TOK) || "";
+  async function accCall(path, body) {
+    const res = await fetch(ACC_API + "/acc/" + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: tok(), ...body }) });
+    const out = await res.json().catch(() => null);
+    if (!out || out.error === "server" || out.error === "setup") throw new Error("net");
+    return out;
+  }
+  const deviceName = () => { const u = navigator.userAgent; return (/Android/.test(u) ? "Android phone" : /iPhone/.test(u) ? "iPhone" : /iPad/.test(u) ? "iPad" : /Windows/.test(u) ? "Windows computer" : /Mac/.test(u) ? "Mac" : "Device") + (/Edg\//.test(u) ? ", Edge" : /Firefox/.test(u) ? ", Firefox" : /Chrome/.test(u) ? ", Chrome" : /Safari/.test(u) ? ", Safari" : ""); };
+  let acct = null; // what the server last said: {me, error, exp}
+  async function acctAccess() {
+    const out = await accCall("access", { device: deviceId(), name: deviceName() }), a = getAcc();
+    acct = out;
+    if (out.ok) localStorage.setItem(KEY_ACC, JSON.stringify({ acct: true, exp: out.exp, email: out.me.email }));
+    else if (["premium", "devices", "session"].includes(out.error)) { // any other answer keeps what is saved
+      if (out.error === "session") localStorage.removeItem(KEY_TOK);
+      if (a && a.acct) { if (out.error === "premium" && out.exp) localStorage.setItem(KEY_ACC, JSON.stringify({ ...a, exp: out.exp })); else localStorage.removeItem(KEY_ACC); }
+    }
+    return out;
+  }
+  let gLib = null, gDone = null, gReady = false;
+  const loadG = () => gLib = gLib || new Promise((ok, no) => {
+    if (window.google && google.accounts) return ok();
+    const s = document.createElement("script"); s.src = "https://accounts.google.com/gsi/client"; s.async = true; s.onload = ok; s.onerror = () => { gLib = null; no(new Error("net")); }; document.head.append(s);
+  });
+  async function gButton(el, hintId, done) {
+    try { await loadG(); } catch { return hint(hintId, "Google login needs the internet. Please connect and try again."); }
+    if (!gReady) { google.accounts.id.initialize({ client_id: GID, ux_mode: "popup", auto_select: false, callback: r => gDone(r.credential) }); gReady = true; }
+    gDone = done; $(el).innerHTML = "";
+    google.accounts.id.renderButton($(el), { theme: "outline", size: "large", text: "continue_with", width: 280 });
+  }
+  async function acctLogin(credential) {
+    hint("acctHint", "Logging in…");
+    try {
+      const o = await accCall("login", { credential });
+      if (!o.ok) return hint("acctHint", o.error === "slow" ? "Too many tries. Please wait a while and try again." : "Google login did not work. Please try again.");
+      localStorage.setItem(KEY_TOK, o.token);
+      const out = await acctAccess(); hint("acctHint", "");
+      if (out.ok) { lockNote = ""; toast("Unlocked. Welcome to Premium!"); }
+      render(JOURNAL.includes(location.hash.slice(1)) ? location.hash.slice(1) : "add");
+    } catch { hint("acctHint", "Could not log in. Please connect to the internet and try again."); }
+  }
+  function acctUI() {
+    $("acctBox").hidden = !GID; if (!GID) return;
+    const on = !!tok() && acct && acct.me && !acct.ok;
+    $("gBtn").hidden = on; $("acctGo").hidden = $("acctOutP").hidden = !on;
+    if (on) {
+      hint("acctHint", acct.error === "devices" ? `Logged in as ${acct.me.email}. Premium is already used on ${acct.max} devices. Remove one on your account page, then come back.` : `Logged in as ${acct.me.email}. Premium is not active on this account.`);
+      $("acctLink").textContent = acct.error === "devices" ? "Manage my devices →" : "Get Premium →";
+    } else if (!$("gBtn").childElementCount) gButton("gBtn", "acctHint", acctLogin);
+    else gDone = acctLogin;
+  }
+  async function acctLogout() {
+    accCall("logout").catch(() => {});
+    localStorage.removeItem(KEY_TOK); acct = null; const a = getAcc(); if (a && a.acct) localStorage.removeItem(KEY_ACC);
+    if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
+    hint("acctHint", ""); render(location.hash.slice(1) || "home");
+  }
+  // Forgot PIN with an account: the same Google account has to log in again.
+  async function pinByGoogle(credential) {
+    hint("pinGHint", "Checking…");
+    try {
+      const o = await accCall("login", { credential }), a = getAcc();
+      if (!o.ok) return hint("pinGHint", "Google login did not work. Please try again.");
+      if (!a || o.user.email !== a.email) return hint("pinGHint", "This is not the Google account used on this phone.");
+      localStorage.setItem(KEY_TOK, o.token); localStorage.removeItem(KEY_PIN); pinOk = true; pinFails = 0; pinWaitTill = 0;
+      hint("pinGHint", ""); $("pinResetG").hidden = true; toast("PIN removed. You can set a new one in Backup & settings.");
+      render(JOURNAL.includes(location.hash.slice(1)) ? location.hash.slice(1) : "add");
+    } catch { hint("pinGHint", "Please connect to the internet and try again."); }
+  }
+  $("acctOut").onclick = $("acctOff").onclick = acctLogout;
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && tok() && !hasAccess()) recheckAccess(); }); // back from the account page
+
   // Re-check the saved code when online, so renewals, switched-off codes and phone moves take effect.
   async function recheckAccess() {
-    const a = getAcc(); if (!a || !a.code) return;
+    const a = getAcc();
+    if (GID && tok() && !(a && a.code && a.exp >= today())) { try { await acctAccess(); render(location.hash.slice(1) || "home"); } catch { /* offline: keep the saved expiry */ } return; }
+    if (!a || !a.code) return;
     try {
       const out = await checkCode(a.code);
       if (out.ok) { if (out.exp !== a.exp) localStorage.setItem(KEY_ACC, JSON.stringify({ code: a.code, exp: out.exp })); }
@@ -887,7 +987,10 @@
   }
   $("pinBtn").onclick = tryPin;
   $("pinIn").addEventListener("keydown", e => { if (e.key === "Enter") tryPin(); });
-  $("pinForgot").onclick = () => { $("pinReset").hidden = !$("pinReset").hidden; };
+  $("pinForgot").onclick = () => {
+    const a = getAcc(), box = $(a && a.acct ? "pinResetG" : "pinReset"); box.hidden = !box.hidden;
+    if (a && a.acct && !box.hidden) gButton("gBtnPin", "pinGHint", pinByGoogle);
+  };
   $("pinCodeBtn").onclick = forgotPin;
   $("pinCode").addEventListener("keydown", e => { if (e.key === "Enter") forgotPin(); });
   $("pinSave").onclick = savePin;
@@ -999,7 +1102,7 @@
     $("backBar").hidden = v === "home";
     const pinLocked = isJ && pinSet() && !pinOk;
     $("p-pin").hidden = !pinLocked;
-    if (pinLocked) { $("pinReset").hidden = true; hint("pinHint", ""); bioUI(!$("p-pin").dataset.shown); $("p-pin").dataset.shown = "1"; if ($("bioBtn").hidden) setTimeout(() => $("pinIn").focus(), 50); }
+    if (pinLocked) { $("pinReset").hidden = $("pinResetG").hidden = true; hint("pinHint", ""); bioUI(!$("p-pin").dataset.shown); $("p-pin").dataset.shown = "1"; if ($("bioBtn").hidden) setTimeout(() => $("pinIn").focus(), 50); }
     else delete $("p-pin").dataset.shown;
     const locked = pinLocked || (isJ && !hasAccess());
     $("p-lock").hidden = !locked || pinLocked;
@@ -1007,7 +1110,7 @@
     $("tabs").hidden = !isJ || locked;
     $("settings").hidden = !isJ || locked;
     $("accBar").hidden = !isJ || locked;
-    if (isJ && !locked) $("accBar").textContent = accessText();
+    if (isJ && !locked) { $("accBar").textContent = accessText(); const a = getAcc(); $("acctSet").hidden = !a.acct; if (a.acct) $("acctWho").textContent = `Logged in as ${a.email}. Your trades stay on this device only.`; }
     instUI(isJ && !locked);
     JOURNAL.forEach(k => $("p-" + k).hidden = locked || k !== v);
     $("p-calc").hidden = !isC;
