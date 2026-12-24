@@ -864,17 +864,44 @@
     if (!out || out.error === "server" || out.error === "setup") throw new Error("net");
     return out;
   }
+  // One login for the website and the journal: both read this cookie, because localStorage is not shared between their addresses.
+  // Value: token|details done|Premium till, or "out" after a log out. No cookie (blocked or expired) changes nothing. The website's assets/account.js has the same code.
+  const shared = () => (/(?:^|; )smg_login=([^;]*)/.exec(document.cookie) || [])[1] || "", sharedTok = () => shared().split("|")[0];
+  const share = v => { document.cookie = `smg_login=${v}; path=/; max-age=15552000; samesite=lax${location.protocol === "https:" ? "; secure" : ""}${/(^|\.)stockmarketguruji\.co\.in$/.test(location.hostname) ? "; domain=stockmarketguruji.co.in" : ""}`; };
+  const shareMe = (done, exp) => share([tok(), done ? 1 : 0, exp || ""].join("|"));
+  const dropAcct = () => { const a = getAcc(); acct = null; if (a && a.acct) localStorage.removeItem(KEY_ACC); };
+  // Take over a login, another account or a log out from the website. True when something changed here.
+  // Another account: closed until the server answers, so one member never sees the other's trades.
+  function adopt() {
+    if (!GID) return false;
+    const t = sharedTok(), was = tok();
+    if (!t || t === was) return false;
+    if (t === "out") { if (!was) return false; localStorage.removeItem(KEY_TOK); dropAcct(); return true; }
+    if (!/^\d{5,40}\.[A-Z0-9]{40}$/.test(t)) return false;
+    localStorage.setItem(KEY_TOK, t); if (was.split(".")[0] !== t.split(".")[0]) dropAcct();
+    return true;
+  }
   const deviceName = () => { const u = navigator.userAgent; return (/Android/.test(u) ? "Android phone" : /iPhone/.test(u) ? "iPhone" : /iPad/.test(u) ? "iPad" : /Windows/.test(u) ? "Windows computer" : /Mac/.test(u) ? "Mac" : "Device") + (/Edg\//.test(u) ? ", Edge" : /Firefox/.test(u) ? ", Firefox" : /Chrome/.test(u) ? ", Chrome" : /Safari/.test(u) ? ", Safari" : ""); };
   let acct = null; // what the server last said: {me, error, exp}
+  let acctBusy = false, acctFail = ""; // the token that could not be checked (offline)
   async function acctAccess() {
-    const out = await accCall("access", { device: deviceId(), name: deviceName() }), a = getAcc();
-    acct = out;
+    const t = tok(), out = await accCall("access", { device: deviceId(), name: deviceName() }), a = getAcc();
+    if (tok() !== t) return { ok: false, error: "changed" }; // another account logged in meanwhile
+    acct = out; acctFail = "";
+    if (out.me && (!shared() || sharedTok() === t)) shareMe(out.me.done, out.exp);
+    if (out.error === "session" && sharedTok() === t) share("out");
     if (out.ok) { localStorage.setItem(KEY_ACC, JSON.stringify({ acct: true, exp: out.exp, email: out.me.email })); syncOwner(); syncStart(); }
     else if (["premium", "devices", "session"].includes(out.error)) { // any other answer keeps what is saved
       if (out.error === "session") localStorage.removeItem(KEY_TOK);
       if (a && a.acct) { if (out.error === "premium" && out.exp) localStorage.setItem(KEY_ACC, JSON.stringify({ ...a, exp: out.exp })); else localStorage.removeItem(KEY_ACC); }
     }
     return out;
+  }
+  // Logged in on the website: open the journal with that login, without asking again
+  async function acctOpen() {
+    acctBusy = true; const t = tok();
+    try { await acctAccess(); } catch { acctFail = t; }
+    acctBusy = false; render(location.hash.slice(1) || "home");
   }
   let gLib = null, gDone = null, gReady = false;
   const loadG = () => gLib = gLib || new Promise((ok, no) => {
@@ -892,7 +919,7 @@
     try {
       const o = await accCall("login", { credential });
       if (!o.ok) return hint("acctHint", o.error === "slow" ? "Too many tries. Please wait a while and try again." : "Google login did not work. Please try again.");
-      localStorage.setItem(KEY_TOK, o.token);
+      localStorage.setItem(KEY_TOK, o.token); dropAcct(); shareMe(o.user.done, o.user.premium && o.user.premium.exp);
       const out = await acctAccess(); hint("acctHint", "");
       if (out.ok) { lockNote = ""; toast("Unlocked. Welcome to Premium!"); }
       render(JOURNAL.includes(location.hash.slice(1)) ? location.hash.slice(1) : "add");
@@ -900,6 +927,9 @@
   }
   function acctUI() {
     $("acctBox").hidden = !GID; if (!GID) return;
+    if (tok() && !acct && !acctBusy && acctFail !== tok()) acctOpen();
+    if (acctBusy) { $("gBtn").hidden = true; $("acctGo").hidden = $("acctOutP").hidden = true; return hint("acctHint", "Opening your account…"); }
+    if ($("acctHint").textContent === "Opening your account…") hint("acctHint", tok() && !acct ? "Could not check your account. Please connect to the internet and open this page again." : "");
     const on = !!tok() && acct && acct.me && !acct.ok;
     $("gBtn").hidden = on; $("acctGo").hidden = $("acctOutP").hidden = !on;
     if (on) {
@@ -910,7 +940,7 @@
   }
   async function acctLogout() {
     accCall("logout").catch(() => {});
-    localStorage.removeItem(KEY_TOK); acct = null; const a = getAcc(); if (a && a.acct) localStorage.removeItem(KEY_ACC);
+    localStorage.removeItem(KEY_TOK); dropAcct(); share("out"); // the website logs out too
     if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
     hint("acctHint", ""); render(location.hash.slice(1) || "home");
   }
@@ -921,7 +951,7 @@
       const o = await accCall("login", { credential }), a = getAcc();
       if (!o.ok) return hint("pinGHint", "Google login did not work. Please try again.");
       if (!a || o.user.email !== a.email) return hint("pinGHint", "This is not the Google account used on this phone.");
-      localStorage.setItem(KEY_TOK, o.token); localStorage.removeItem(KEY_PIN); pinOk = true; pinFails = 0; pinWaitTill = 0;
+      localStorage.setItem(KEY_TOK, o.token); shareMe(o.user.done, o.user.premium && o.user.premium.exp); localStorage.removeItem(KEY_PIN); pinOk = true; pinFails = 0; pinWaitTill = 0;
       hint("pinGHint", ""); $("pinResetG").hidden = true; toast("PIN removed. You can set a new one in Backup & settings.");
       render(JOURNAL.includes(location.hash.slice(1)) ? location.hash.slice(1) : "add");
     } catch { hint("pinGHint", "Please connect to the internet and try again."); }
@@ -929,7 +959,9 @@
   $("acctOut").onclick = $("acctOff").onclick = acctLogout;
   // Logged out on the website or in another tab: close the journal here too
   window.addEventListener("storage", e => { if ((e.key === KEY_ACC || e.key === KEY_TOK) && e.oldValue && !e.newValue && !hasAccess()) { acct = null; render(location.hash.slice(1) || "home"); } });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && tok() && !hasAccess()) recheckAccess(); }); // back from the account page
+  // Back from the website: take over its login, or look again whether Premium is on now
+  const back = () => { if (document.hidden) return; if (adopt()) render(location.hash.slice(1) || "home"); else if (tok() && !hasAccess()) recheckAccess(); };
+  document.addEventListener("visibilitychange", back); window.addEventListener("pageshow", e => { if (e.persisted) back(); });
 
   // ---------- Trades in the member's account ----------
   // tj_sync: whose trades these are (sub), saving on or not, the server's rev, n = changes made here, done = changes the server has.
@@ -1027,6 +1059,8 @@
   // Re-check the saved code when online, so renewals, switched-off codes and phone moves take effect.
   async function recheckAccess() {
     const a = getAcc();
+    // Without Premium here, ask only when the journal itself is open: the free calculators must not use up one of the member's two devices
+    if (acctBusy || GID && tok() && !a && !JOURNAL.includes(location.hash.slice(1))) return;
     if (GID && tok() && !(a && a.code && a.exp >= today())) { try { await acctAccess(); render(location.hash.slice(1) || "home"); } catch { /* offline: keep the saved expiry */ } return; }
     if (!a || !a.code) return;
     try {
@@ -2218,6 +2252,7 @@
   const st = getSet();
   [["cIdx", "cLot"], ["rIdx", "rLot"], ["oIdx", "oLotSize"]].forEach(([sel, inp]) => { $(sel).value = LOTS[st[sel]] || STOCK_LOTS[st[sel]] ? st[sel] : "NIFTY"; $(inp).value = lotOf($(sel).value); });
   calc();
+  adopt();
   render(location.hash.slice(1) || "home");
   recheckAccess();
 
