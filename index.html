@@ -223,6 +223,7 @@
     section > .card:nth-child(2) { animation-delay:.06s; } section > .card:nth-child(3) { animation-delay:.12s; } section > .card:nth-child(4) { animation-delay:.18s; }
     @keyframes up { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
   }
+.gbtnbox[hidden] + .gother { display:none; }
 </style>
 </head>
 <body>
@@ -305,6 +306,7 @@
       </ul>
       <div id="acctBox" hidden>
         <div id="gBtn" class="gbtnbox"></div>
+        <p class="hint gother">Want another Gmail? Choose it in the Google window, or tap “Use another account” there.</p>
         <div class="hint" id="acctHint"></div>
         <p id="acctGo" hidden style="margin:12px 0 0"><a class="btn small" id="acctLink" href="https://stockmarketguruji.co.in/account.html"></a></p>
         <p id="acctOutP" hidden style="margin:8px 0 0"><button class="linkbtn" id="acctOut" type="button">Use another Google account</button></p>
@@ -912,7 +914,8 @@
     try { await loadG(); } catch { return hint(hintId, "Google login needs the internet. Please connect and try again."); }
     if (!gReady) { google.accounts.id.initialize({ client_id: GID, ux_mode: "popup", auto_select: false, callback: r => gDone(r.credential) }); gReady = true; }
     gDone = done; $(el).innerHTML = "";
-    google.accounts.id.renderButton($(el), { theme: "outline", size: "large", text: "continue_with", width: 280 });
+    // Size medium: a large button shows the last account's name, even after a log out
+    google.accounts.id.renderButton($(el), { theme: "outline", size: "medium", text: "continue_with", width: 280 });
   }
   async function acctLogin(credential) {
     hint("acctHint", "Logging in…");
