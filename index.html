@@ -176,7 +176,6 @@
   .insttip .ie { font-size:26px; line-height:1; } .insttip b { color:var(--navy); } .insttip .x { margin-left:auto; background:none; border:0; font-size:20px; color:#64748b; cursor:pointer; padding:0 4px; }
   .insttip .how { font-size:13px; color:var(--muted); margin-top:4px; }
   .freeb { display:inline-block; margin-left:6px; padding:2px 7px; border-radius:999px; font-size:10.5px; font-weight:900; letter-spacing:.06em; background:var(--green); color:#fff; vertical-align:2px; }
-  .scrtile { border-color:#86efac; background:linear-gradient(135deg,#f0fdf4,#fff); }
   .lvl { width:100%; border-collapse:collapse; margin-top:4px; font-size:14.5px; } .lvl td { padding:6px 4px; border-bottom:1px solid var(--line); } .lvl td:last-child { text-align:right; font-weight:800; font-variant-numeric:tabular-nums; }
   .lvl tr.r td:first-child { color:#b91c1c; font-weight:700; } .lvl tr.s td:first-child { color:#15803d; font-weight:700; } .lvl tr.p td { background:#eff6ff; font-weight:800; color:var(--navy); }
   .scrhead { margin:14px 0 4px; font-size:13px; color:var(--muted); font-weight:700; }
@@ -249,9 +248,8 @@
       <button class="tile" data-go="lump"><span class="ic a"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5c0-1.4 5-1.4 5 0 0 2.6-5 1.4-5 3.4 0 1.5 5 1.5 5 0"/></svg></span><b>Lump Sum</b><span>One-time investment growth</span></button>
       <button class="tile" data-go="step"><span class="ic b"><svg viewBox="0 0 24 24"><path d="M3 20h5v-5h5v-5h5V5h3"/></svg></span><b>Step-up SIP</b><span>SIP that grows every year</span></button>
     </div>
-    <div class="grp">Screener &amp; analysis</div>
+    <div class="grp">Analysis</div>
     <div class="tiles">
-      <button class="tile scrtile" data-go="scr"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg></span><b>Stock Screener <span class="freeb">FREE</span></b><span>Filter NSE stocks: 52-week high, breakouts, volume, RSI, DMA</span></button>
       <button class="tile" data-go="piv"><span class="ic a"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="12" cy="12" r="2.2"/></svg></span><b>Pivot Points &amp; CPR</b><span>Support and resistance for today</span></button>
       <button class="tile" data-go="fib"><span class="ic p"><svg viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M4 8h16M4 12h16M4 15h16" stroke-dasharray="2 2"/></svg></span><b>Fibonacci Levels</b><span>Retracement and extension levels</span></button>
       <button class="tile" data-go="em"><span class="ic b"><svg viewBox="0 0 24 24"><path d="M2 18c4 0 5-12 10-12s6 12 10 12"/></svg></span><b>Expected Move</b><span>Likely range from IV and days to expiry</span></button>
@@ -519,27 +517,6 @@
       <div class="result" id="uOut"></div>
     </div>
 
-    <!-- ===== Stock screener (end of day) ===== -->
-    <div class="card" id="c-scr">
-      <h2>Stock screener</h2>
-      <div class="rules" id="scrAsof">Loading end-of-day data…</div>
-      <div class="row">
-        <div><label for="scrUni">Stocks</label><select id="scrUni" class="scin"><option value="2">NIFTY 50</option><option value="1" selected>NIFTY 500</option><option value="0">All NSE stocks</option></select></div>
-        <div><label for="scrSort">Sort by</label><select id="scrSort" class="scin">
-          <option value="chg-">Top gainers today</option><option value="chg+">Top losers today</option><option value="volx-">Highest volume vs average</option>
-          <option value="from_hi-">Closest to 52-week high</option><option value="rsi-">RSI high to low</option><option value="rsi+">RSI low to high</option>
-          <option value="m1-">1-month gain</option><option value="deliv-">Delivery %</option><option value="sym+">Name A–Z</option></select></div>
-      </div>
-      <label for="scrQ">Search</label>
-      <input id="scrQ" class="scin" placeholder="Symbol or company name" autocomplete="off">
-      <div class="grp" style="margin:14px 0 6px">Ready-made scans (tap to add or remove)</div>
-      <div class="chips" id="scrScans"></div>
-      <div class="scrhead" id="scrCount"></div>
-      <div id="scrList"></div>
-      <button class="btn alt small" id="scrMore" type="button" hidden style="margin-top:10px">Show more</button>
-      <div class="rules" style="margin-top:12px">End-of-day data from NSE's daily bhavcopy, updated every weekday evening. Not live. Scans are for study and practice only and are not buy or sell advice.</div>
-    </div>
-
     <!-- ===== Pivot points & CPR ===== -->
     <div class="card" id="c-piv">
       <h2>Pivot points &amp; CPR</h2>
@@ -800,7 +777,7 @@
   const kindOf = t => t.seg === "OPT" ? optOf(t) : TERM[t.term] || "";
   const typeName = t => ({ OPT: "Options", EQ: "Stock", FUT: "Futures" }[t.seg] || t.seg) + (kindOf(t) ? " " + kindOf(t) : "");
   $("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showTab(b.dataset.v); });
-  const JOURNAL = ["add", "list", "stats"], CALCS = { pos: "Position size", rr: "Risk : reward", opt: "Option P&L", sip: "SIP calculator", lump: "Lump sum calculator", step: "Step-up SIP calculator", scr: "Stock screener", piv: "Pivot points & CPR", fib: "Fibonacci levels", em: "Expected move", atr: "ATR stop loss", pcr: "Put Call Ratio (PCR)" };
+  const JOURNAL = ["add", "list", "stats"], CALCS = { pos: "Position size", rr: "Risk : reward", opt: "Option P&L", sip: "SIP calculator", lump: "Lump sum calculator", step: "Step-up SIP calculator", piv: "Pivot points & CPR", fib: "Fibonacci levels", em: "Expected move", atr: "ATR stop loss", pcr: "Put Call Ratio (PCR)" };
   const VIEWS = ["home", ...JOURNAL, ...Object.keys(CALCS)];
   // ---------- Premium access (access code) ----------
   // Codes live on the Stock Market Guru Ji server (a Cloudflare Worker); the owner makes them from
@@ -1265,7 +1242,7 @@
     instUI(isJ && !locked);
     JOURNAL.forEach(k => $("p-" + k).hidden = locked || k !== v);
     $("p-calc").hidden = !isC;
-    if ((v === "scr" || v === "piv" || v === "atr") && !SCR) loadScr();
+    if ((v === "piv" || v === "atr") && !SCR) loadScr();
     if (v === "pcr" && !PCR) loadPcr();
     Object.keys(CALCS).forEach(k => $("c-" + k).hidden = k !== v);
     $("viewTitle").textContent = isJ ? "Trading Journal" : isC ? CALCS[v] : "";
@@ -1846,25 +1823,10 @@
     const s = getSet(); s.cap = $(id).value; putSet(s);
   }));
 
-  // ---------- Screener (end-of-day data from NSE, built every weekday by GitHub Actions) ----------
+  // ---------- Stock prices that fill Pivot points and ATR stop loss (end-of-day data from NSE, built every weekday by GitHub Actions) ----------
+  // The stock screener that used the same file was taken off on 31 Dec 2026; its code is in the git history.
   const SCR_URL = "https://raw.githubusercontent.com/sachingrover07/trading-journal/screener-data/screener.json";
-  let SCR = null, scrShown = 40, scrOpen = "";
-  const SCANS = [
-    ["hi52", "Near 52-week high", r => r.from_hi !== null && r.from_hi >= -3],
-    ["brk", "20-day breakout", r => r.brk20 === 1],
-    ["vol", "Volume 2x average", r => r.volx >= 2],
-    ["above200", "Above 200 DMA", r => r.dma200 && r.close > r.dma200],
-    ["below200", "Below 200 DMA", r => r.dma200 && r.close < r.dma200],
-    ["trend", "Uptrend (20 > 50 > 200 DMA)", r => r.dma20 && r.dma50 && r.dma200 && r.dma20 > r.dma50 && r.dma50 > r.dma200],
-    ["rsilo", "RSI below 30", r => r.rsi !== null && r.rsi < 30],
-    ["rsihi", "RSI above 70", r => r.rsi !== null && r.rsi > 70],
-    ["deliv", "High delivery (60%+)", r => r.deliv !== null && r.deliv >= 60],
-    ["lo52", "Near 52-week low", r => r.from_lo !== null && r.from_lo <= 3],
-    ["gapup", "Gap up 2%+", r => r.gap !== null && r.gap >= 2],
-    ["gapdn", "Gap down 2%+", r => r.gap !== null && r.gap <= -2],
-  ];
-  const scrOn = new Set();
-  const pctS = v => v === null || v === undefined ? "–" : `${v > 0 ? "+" : ""}${fmt(v)}%`;
+  let SCR = null;
   async function loadScr() {
     try { const c = JSON.parse(localStorage.getItem("tj_scr") || "null"); if (c && !SCR) useScr(c, true); } catch { }
     try {
@@ -1873,55 +1835,14 @@
       const d = await res.json();
       try { localStorage.setItem("tj_scr", JSON.stringify(d)); } catch { }
       useScr(d, false);
-    } catch { if (!SCR) $("scrAsof").innerHTML = note("⚠️ Could not load the screener data. Please check your internet and try again."); }
+    } catch { }
   }
   function useScr(d, cached) {
     const C = d.cols;
     SCR = { asof: d.asof, rows: d.rows.map(a => Object.fromEntries(C.map((k, i) => [k, a[i]]))) };
     SCR.by = Object.fromEntries(SCR.rows.map(r => [r.sym, r]));
-    $("scrAsof").textContent = `Data as of ${niceDate(SCR.asof)} close (end of day, not live)${cached ? " · updating…" : ""}`;
     $("scrSyms").innerHTML = SCR.rows.map(r => `<option value="${r.sym}">${esc(r.name)}</option>`).join("");
-    renderScr();
   }
-  function renderScans() { $("scrScans").innerHTML = SCANS.map(([k, l]) => chip(k, l, scrOn.has(k))).join(""); }
-  function renderScr() {
-    if (!SCR) return;
-    const uni = Number($("scrUni").value), q = $("scrQ").value.trim().toUpperCase();
-    const tests = SCANS.filter(x => scrOn.has(x[0])).map(x => x[2]);
-    let list = SCR.rows.filter(r => r.idx >= uni && (!q || r.sym.includes(q) || r.name.toUpperCase().includes(q)) && tests.every(t => t(r)));
-    const [key, dir] = [$("scrSort").value.slice(0, -1), $("scrSort").value.slice(-1)];
-    list.sort((a, b) => key === "sym" ? a.sym.localeCompare(b.sym) : ((a[key] ?? -1e9) - (b[key] ?? -1e9)) * (dir === "-" ? -1 : 1) || a.sym.localeCompare(b.sym));
-    if (key !== "sym" && dir === "+") list = list.filter(r => r[key] !== null && r[key] !== undefined);
-    $("scrCount").textContent = `${list.length} stock${list.length === 1 ? "" : "s"} match${list.length === 1 ? "es" : ""}`;
-    $("scrList").innerHTML = list.slice(0, scrShown).map(r => {
-      const tags = [];
-      if (r.from_hi !== null && r.from_hi >= -3) tags.push(`<span class="g">${r.from_hi >= -0.01 ? "At" : "Near"} 52W high</span>`);
-      if (r.brk20) tags.push(`<span class="g">20D breakout</span>`);
-      if (r.volx >= 2) tags.push(`<span class="a">Vol ${fmt(r.volx)}x</span>`);
-      if (r.rsi !== null) tags.push(`<span class="${r.rsi > 70 ? "a" : r.rsi < 30 ? "r" : ""}">RSI ${fmt(r.rsi)}</span>`);
-      if (r.dma200) tags.push(`<span class="${r.close > r.dma200 ? "g" : "r"}">${r.close > r.dma200 ? "Above" : "Below"} 200 DMA</span>`);
-      return `<div class="srow${scrOpen === r.sym ? " open" : ""}" data-s="${r.sym}">
-        <div class="t"><b>${esc(r.sym)}</b><span class="nm">${esc(r.name)}</span><span class="px">₹${fmt(r.close)}</span><span class="${r.chg >= 0 ? "up" : "dn"}" style="font-weight:800">${pctS(r.chg)}</span></div>
-        <div class="tg">${tags.join("")}</div>
-        <div class="dt">52W high ₹${fmt(r.hi52)} (${pctS(r.from_hi)}) · 52W low ₹${fmt(r.lo52)}<br>
-          DMA 20 / 50 / 200: ${[r.dma20, r.dma50, r.dma200].map(v => v ? "₹" + fmt(v) : "–").join(" / ")}<br>
-          1 week ${pctS(r.w1)} · 1 month ${pctS(r.m1)} · ATR(14) ${r.atr ? "₹" + fmt(r.atr) : "–"}<br>
-          Volume ${fmt(r.vol)} (${fmt(r.volx)}x of 20-day average) · Delivery ${r.deliv === null ? "–" : fmt(r.deliv) + "%"}
-          <div class="acts"><button class="cb" type="button" data-a="piv">Pivot levels</button><button class="cb" type="button" data-a="atr">ATR stop loss</button></div></div>
-      </div>`;
-    }).join("") || `<div class="rules" style="padding:10px 0">No stocks match. Try removing a scan.</div>`;
-    $("scrMore").hidden = list.length <= scrShown;
-  }
-  onChip("scrScans", v => { scrOn.has(v) ? scrOn.delete(v) : scrOn.add(v); scrShown = 40; renderScans(); renderScr(); });
-  document.querySelectorAll(".scin").forEach(el => el.addEventListener("input", () => { scrShown = 40; renderScr(); }));
-  $("scrMore").onclick = () => { scrShown += 40; renderScr(); };
-  $("scrList").addEventListener("click", e => {
-    const row = e.target.closest(".srow"); if (!row) return;
-    const a = e.target.closest("[data-a]");
-    if (a) { const t = a.dataset.a, s = row.dataset.s; showTab(t); $(t === "piv" ? "pSym" : "aSym").value = s; fillFromScr(t === "piv" ? "pSym" : "aSym"); return; }
-    scrOpen = scrOpen === row.dataset.s ? "" : row.dataset.s; renderScr();
-  });
-  renderScans();
 
   // Fill a tool from the screener data when a stock symbol is typed.
   function fillFromScr(id) {
