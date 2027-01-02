@@ -426,6 +426,7 @@
       </div>
       <div class="cal" id="cal"></div>
     </div>
+    <div class="card"><h2>Month by month</h2><div class="rules" style="margin-bottom:8px">All your closed trades, newest month first. The biggest leak is the habit behind the most money lost in that month.</div><div id="byMonth" style="overflow-x:auto"></div></div>
     <div class="card"><h2>By trade type (CE / PE, intraday, positional, hold)</h2><div id="byType"></div></div>
     <div class="card"><h2>By setup</h2><div id="bySetup"></div></div>
     <div class="card"><h2>By mindset</h2><div id="byMood"></div></div>
@@ -449,6 +450,7 @@
         <div><label for="cSL">Stop loss ₹</label><input id="cSL" class="cin" inputmode="decimal" placeholder="90"></div>
       </div>
       <div class="result" id="cOut">Enter capital, risk %, entry and stop loss.</div>
+      <button class="btn small" id="cAdd" type="button" hidden style="margin-top:12px">Save this plan in my journal (Premium)</button>
     </div>
 
     <div class="card" id="c-rr">
@@ -464,6 +466,7 @@
         <div><label for="rTgt">Target ₹</label><input id="rTgt" class="cin" inputmode="decimal" placeholder="180"></div>
       </div>
       <div class="result" id="rOut">Enter entry, stop loss and target.</div>
+      <button class="btn small" id="rAdd" type="button" hidden style="margin-top:12px">Save this plan in my journal (Premium)</button>
     </div>
 
     <div class="card" id="c-opt">
@@ -695,7 +698,9 @@
   // ---------- Expiry: nearest expiry fills in by itself; chips for the next ones ----------
   // NSE: NIFTY weekly on Tuesday; other NSE index and stock contracts monthly, last Tuesday.
   // BSE: SENSEX weekly on Thursday; BANKEX monthly, last Thursday. Futures are always monthly.
-  // Exchange holidays can move an expiry a day earlier: change the date if so.
+  // A holiday moves the expiry to the trading day before it. HOLIDAYS: NSE circulars NSE/FAOP/78112 and NSE/CMTR/78111 of 22 Dec 2026.
+  // Add the next year in December, here and in _build/build_site.py of the website.
+  const HOLIDAYS = ["2027-01-26", "2027-03-10", "2027-03-22", "2027-03-26", "2027-04-14", "2027-04-15", "2027-04-19", "2027-05-17", "2027-06-16", "2027-10-29"];
   const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   function expiries(sym, segm, from, n) {
     const k = lotKey(sym) || "", bse = k === "SENSEX" || k === "BANKEX", dow = bse ? 4 : 2;
@@ -704,7 +709,9 @@
     for (let i = 0; i < 120 && out.length < n; i++, d.setDate(d.getDate() + 1)) {
       if (d.getDay() !== dow) continue;
       const nx = new Date(d); nx.setDate(d.getDate() + 7);
-      if (weekly || nx.getMonth() !== d.getMonth()) out.push(ymd(d));
+      if (!weekly && nx.getMonth() === d.getMonth()) continue;
+      const x = new Date(d); while (HOLIDAYS.includes(ymd(x)) || x.getDay() === 0 || x.getDay() === 6) x.setDate(x.getDate() - 1);
+      if (ymd(x) >= (from || todayStr())) out.push(ymd(x));
     }
     return out;
   }
@@ -1234,7 +1241,7 @@
     Object.keys(CALCS).forEach(k => $("c-" + k).hidden = k !== v);
     $("viewTitle").textContent = isJ ? "Trading Journal" : isC ? CALCS[v] : "";
     if (isJ) seg("tabs", v);
-    if (!locked) { if (v === "list") renderList(); if (v === "stats") renderStats(); if (v === "add") renderToday(); }
+    if (!locked) { if (v === "list") renderList(); if (v === "stats") renderStats(); if (v === "add") { renderToday(); usePlan(); } }
     if (v === "home") $("premTag").textContent = hasAccess() ? "PREMIUM ✓" : "PREMIUM";
     if (!locked && isJ) pinUI();
     if (v === "home") { const n = load().length; $("homeJ").textContent = pinSet() && !pinOk ? "Protected with your PIN" : n ? `${n} trade${n === 1 ? "" : "s"} logged · add, review and see reports` : "Log trades and see your reports"; }
@@ -1728,7 +1735,7 @@
       statBox("Profit factor", s.pf === Infinity ? "∞" : s.pf.toFixed(2)) +
       statBox("Avg per trade", rs(s.exp), cls(s.exp)) + statBox("Max drawdown", rs(-s.dd), s.dd ? "neg" : "") +
       statBox("Avg R", s.avgR === null ? "—" : (s.avgR >= 0 ? "+" : "") + s.avgR.toFixed(2) + "R", s.avgR === null ? "" : cls(s.avgR));
-    renderCurve(ts); renderCal(); renderGroup(ts, typeName, "byType", "", "Type"); renderGroup(ts, t => t.setup, "bySetup", "No setup", "Setup"); renderGroup(ts, t => t.mood, "byMood", "Not recorded", "Mindset");
+    renderCurve(ts); renderCal(); renderMonths(); renderGroup(ts, typeName, "byType", "", "Type"); renderGroup(ts, t => t.setup, "bySetup", "No setup", "Setup"); renderGroup(ts, t => t.mood, "byMood", "Not recorded", "Mindset");
     renderInsights(ts, s);
   }
   $("sRange").addEventListener("change", renderStats);
@@ -1765,6 +1772,17 @@
   const shiftMonth = n => { const [Y, M] = calMonth.split("-").map(Number), d = new Date(Y, M - 1 + n, 1); calMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; renderCal(); };
   $("mPrev").onclick = () => shiftMonth(-1); $("mNext").onclick = () => shiftMonth(1);
 
+  // Last 12 months with trades. Leak: money lost in losing trades taken in a bad mindset, or logged without a stop loss.
+  function renderMonths() {
+    const g = {}; load().filter(isClosed).forEach(t => (g[t.date.slice(0, 7)] = g[t.date.slice(0, 7)] || []).push(t));
+    const leak = a => {
+      const lost = f => a.filter(t => pnl(t) < 0 && f(t)).reduce((x, t) => x + pnl(t), 0);
+      return [...["😤 Revenge", "🏃 FOMO", "🤑 Greed", "😰 Fear"].map(m => [m, lost(t => t.mood === m)]), ["🛑 No stop loss", lost(t => !t.sl)]].filter(x => x[1] < 0).sort((x, y) => x[1] - y[1])[0];
+    };
+    const rows = Object.keys(g).sort().reverse().slice(0, 12).map(k => { const s = summary(g[k]), l = leak(g[k]), [Y, M] = k.split("-").map(Number);
+      return `<tr><td>${new Date(Y, M - 1, 1).toLocaleDateString("en-IN", { month: "short", year: "numeric" })}</td><td>${s.n}</td><td>${Math.round(s.wr)}%</td><td class="${cls(s.net)}">${rs(s.net)}</td><td>${l ? `${esc(l[0])} <span class="neg">${rs(l[1])}</span>` : "None"}</td></tr>`; });
+    $("byMonth").innerHTML = rows.length ? `<table><tr><th>Month</th><th>Trades</th><th>Win %</th><th>Net</th><th>Biggest leak</th></tr>${rows.join("")}</table>` : '<div class="rules">No data yet.</div>';
+  }
   function renderGroup(ts, keyFn, box, none, head) {
     const g = {};
     ts.filter(isClosed).forEach(t => { const k = keyFn(t) || none; (g[k] = g[k] || []).push(t); });
@@ -1894,7 +1912,36 @@
   }
   document.querySelectorAll(".pcin").forEach(el => el.addEventListener("input", pcrCalc));
 
+  // ---------- A plan from a calculator becomes a new trade ----------
+  // From this app (cAdd, rAdd) or from the website: #add&seg=OPT&sym=NIFTY&qty=65&entry=120&sl=108. The part after # is never sent to a server.
+  // The plan waits in this tab until the journal is open (login, Premium, PIN), then fills the form. Nothing is saved before Save trade.
+  const KEY_PLAN = "tj_plan";
+  function readPlan(q) {
+    const g = new URLSearchParams(q), n = k => { const v = Number(g.get(k)); return v > 0 && v < 1e9 ? v : ""; }, sym = (g.get("sym") || "").toUpperCase();
+    return { seg: ["OPT", "FUT", "EQ"].includes(g.get("seg")) ? g.get("seg") : "OPT", side: g.get("side") === "SELL" ? "SELL" : "BUY", sym: /^[A-Z0-9&-]{1,15}$/.test(sym) ? sym : "", qty: n("qty"), entry: n("entry"), sl: n("sl"), tgt: n("tgt") };
+  }
+  function keepPlan(p) { try { sessionStorage.setItem(KEY_PLAN, JSON.stringify(p)); } catch { } }
+  function planFromLink() {
+    if (!location.hash.startsWith("#add&")) return;
+    keepPlan(readPlan(location.hash.slice(5))); history.replaceState(null, "", "#add");
+  }
+  function usePlan() {
+    let p; try { p = JSON.parse(sessionStorage.getItem(KEY_PLAN)); sessionStorage.removeItem(KEY_PLAN); } catch { }
+    if (!p) return;
+    resetForm(); seg("fSeg", p.seg); seg("fSide", p.side);
+    $("fSym").value = !p.sym ? "" : p.seg === "OPT" ? p.sym + " " : p.seg === "FUT" ? p.sym + " FUT" : p.sym;
+    $("fQty").value = p.qty; $("fEntry").value = p.entry; $("fSL").value = p.sl; $("fTgt").value = p.tgt;
+    segUI(); renderLotChips(); renderSug();
+    hint("formHint", p.seg === "OPT" ? "Filled in from the calculator. Add the strike, check CE or PE, then tap Save trade." : p.sym ? "Filled in from the calculator. Check it, then tap Save trade." : "Filled in from the calculator. Add the symbol, then tap Save trade.", "ok");
+    if (p.seg === "OPT" || !p.sym) $("fSym").focus();
+  }
+  const planSym = id => { const k = $(id).value; return LOTS[k] && k !== "Stock / other" || STOCK_LOTS[k] ? k : ""; };
+  let cPlan = null, rPlan = null;
+  $("cAdd").onclick = () => { keepPlan(cPlan); showTab("add"); };
+  $("rAdd").onclick = () => { keepPlan(rPlan); showTab("add"); };
+
   function calc() {
+    cPlan = rPlan = null;
     const cap = num("cCap"), risk = num("cRisk"), e = num("cEntry"), sl = num("cSL"), lot = num("cLot") || 1;
     if (cap && risk && e !== null && sl !== null && e !== sl) {
       const riskRs = cap * risk / 100, per = Math.abs(e - sl), byRisk = Math.floor(riskRs / per / lot) * lot;
@@ -1903,6 +1950,7 @@
       if (risk > 2) warn.push(`⚠️ ${fmt(risk)}% risk per trade is high. Many traders keep it at 1–2%, so a losing streak does not wipe out the account.`);
       if (capped && qty > 0) warn.push(`ℹ️ Quantity limited by your capital: ${fmt(qty)} × ${rs(e)} fits within ${rs(cap)}.`);
       else if (qty > 0 && qty * e > cap * .5) warn.push(`⚠️ This trade uses ${fmt(qty * e / cap * 100)}% of your capital.`);
+      if (qty > 0) cPlan = { seg: planSym("cIdx") || lot > 1 ? "OPT" : "EQ", side: e > sl ? "BUY" : "SELL", sym: planSym("cIdx"), qty, entry: e, sl, tgt: "" };
       $("cOut").innerHTML = qty > 0
         ? `Quantity: <b>${fmt(qty)}</b>${lot > 1 ? ` (${fmt(qty / lot)} lot${qty / lot > 1 ? "s" : ""})` : ""}<br>Loss if stop is hit: <span class="neg">${rs(-qty * per)}</span> (${fmt(qty * per / cap * 100)}% of capital)<br>Capital required: ${rs(qty * e)}` + warn.map(note).join("")
         : byCap < lot ? note(`❌ Not enough capital for 1 lot. 1 lot needs ${rs(lot * e)}.`)
@@ -1911,9 +1959,11 @@
     const re = num("rEntry"), rsl = num("rSL"), rt = num("rTgt");
     if (re !== null && rsl !== null && rt !== null && re !== rsl) {
       const r = Math.abs(rt - re) / Math.abs(re - rsl), be = 100 / (1 + r), wrong = (rt > re) !== (re > rsl);
+      if (!wrong) { const l = num("rLot") || 1; rPlan = { seg: planSym("rIdx") || l > 1 ? "OPT" : "EQ", side: re > rsl ? "BUY" : "SELL", sym: planSym("rIdx"), qty: (num("rLots") || 1) * l, entry: re, sl: rsl, tgt: rt }; }
       $("rOut").innerHTML = wrong ? note("❌ Target and stop loss must be on opposite sides of the entry.")
         : `Risk : reward = <b>1 : ${r.toFixed(2)}</b><br>${(() => { const q = (num("rLots") || 1) * (num("rLot") || 1); return `On ${fmt(q)} qty: risk <span class="neg">${rs(-q * Math.abs(re - rsl))}</span> · reward <span class="pos">${rs(q * Math.abs(rt - re))}</span>`; })()}<br>To break even you need to win at least <b>${be.toFixed(0)}%</b> of trades.${note(r >= 2 ? "✅ Good setup: reward is at least twice the risk." : r >= 1 ? "⚠️ Acceptable: reward is at least equal to the risk, but below 1 : 2." : "❌ Risk is higher than the reward.")}`;
     } else $("rOut").textContent = "Enter entry, stop loss and target.";
+    $("cAdd").hidden = !cPlan; $("rAdd").hidden = !rPlan;
     const ob = num("oBuy"), ot = num("oTgt"), os = num("oSL"), lots = num("oLots") || 1, ls = num("oLotSize") || 1, q = lots * ls, ocap = num("oCap");
     if (ob !== null && ob > 0) {
       const used = ob * q, w = [];
@@ -2081,6 +2131,7 @@
   const st = getSet();
   [["cIdx", "cLot"], ["rIdx", "rLot"], ["oIdx", "oLotSize"]].forEach(([sel, inp]) => { $(sel).value = LOTS[st[sel]] || STOCK_LOTS[st[sel]] ? st[sel] : "NIFTY"; $(inp).value = lotOf($(sel).value); });
   calc();
+  planFromLink();
   adopt();
   render(location.hash.slice(1) || "home");
   recheckAccess();
